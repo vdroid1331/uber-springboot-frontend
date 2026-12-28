@@ -4,6 +4,6 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { port: 5175, strictPort: true },
+  server: { port: 5175, strictPort: true, proxy: { '/admin/': { target: 'http://localhost:8080', ws: true } } },
   test: { environment: 'jsdom' },
 });

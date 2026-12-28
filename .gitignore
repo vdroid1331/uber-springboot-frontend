@@ -12,3 +12,12 @@ playwright-report
 test-results
 .idea
 .vscode
+
+### Never commit ###
+*.pem
+*.key
+*.p12
+*.jks
+
+### Temporary files ###
+*.tmp
