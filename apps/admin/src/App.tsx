@@ -1,5 +1,10 @@
-import { Page } from '@ride/ui';
+import { Title } from '@ride/ui';
 
 export function App() {
-  return <Page title="Admin app">Run operations.</Page>;
+  return (
+    <main className="mx-auto max-w-3xl space-y-4 p-6">
+      <Title>Admin app</Title>
+      <p>Run operations.</p>
+    </main>
+  );
 }

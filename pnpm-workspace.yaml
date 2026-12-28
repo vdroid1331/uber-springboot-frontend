@@ -4,6 +4,7 @@ packages:
 
 # One version of each library for every app
 catalog:
+  "@types/node": ^26.6.12
   "react": ^19.3.1
   "react-dom": ^19.3.1
   "@types/react": ^19.3.4
@@ -18,3 +19,12 @@ catalog:
   "tailwindcss": ^4.3.5
   "@tailwindcss/vite": ^4.3.5
   "oxlint": ~1.99.0
+  "react-router": ^8.5.5
+  "@tanstack/react-query": ^5.109.0
+  "react-hook-form": ^7.94.0
+  "@hookform/resolvers": ~7.0.18
+  "zod": ^4.6.7
+  "@stomp/stompjs": ^7.5.0
+  "maplibre-gl": ^6.23.1
+  "@playwright/test": ^1.66.1
+  "openapi-typescript": ^7.13.0

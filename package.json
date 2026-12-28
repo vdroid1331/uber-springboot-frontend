@@ -12,11 +12,16 @@
     "dev:admin": "pnpm --filter admin dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p .",
     "lint": "oxlint --deny-warnings",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "e2e": "playwright test",
+    "api:types": "pnpm --filter @ride/api generate"
   },
   "devDependencies": {
-    "oxlint": "catalog:"
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:"
   }
 }

@@ -7,15 +7,26 @@
     "./theme.css": "./src/theme.css"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "vitest run --environment jsdom"
   },
-  "peerDependencies": {
-    "react": "catalog:"
+  "dependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "react-hook-form": "catalog:",
+    "@hookform/resolvers": "catalog:",
+    "zod": "catalog:",
+    "@ride/api": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "catalog:",
-    "react": "catalog:",
+    "@types/react-dom": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "jsdom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/dom": "catalog:"
   }
 }

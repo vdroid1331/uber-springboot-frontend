@@ -1,0 +1,23 @@
+{
+  "name": "@ride/api",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "generate": "node generate.mjs",
+    "test": "vitest run --environment jsdom"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "~5.9.3",
+    "vite": "catalog:",
+    "openapi-typescript": "catalog:",
+    "vitest": "catalog:",
+    "jsdom": "catalog:"
+  }
+}
