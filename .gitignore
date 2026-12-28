@@ -3,3 +3,12 @@ dist
 *.local
 .env
 .DS_Store
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+coverage
+playwright-report
+test-results
+.idea
+.vscode
