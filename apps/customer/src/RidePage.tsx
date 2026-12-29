@@ -1,6 +1,6 @@
 import type { Ride } from '@ride/api';
 import { Map, type Marker } from '@ride/map';
-import { CancelRide, RateRide, ReceiptCard, RideAddresses, RidePage, RideTitle, useDriverLocation, usePeople, useRoute } from '@ride/rides';
+import { CancelRide, RateRide, ReceiptCard, RideAddresses, RidePage, RideTitle, useDriverLocation, useEvery, usePeople, useRoute } from '@ride/rides';
 import { buttonClass, CAR_NAMES, Card, duration, formatTime, isOpen, Line, Load, money, Notice, Rating, Spinner, Title } from '@ride/ui';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
@@ -10,12 +10,16 @@ export const CustomerRidePage = () => <RidePage>{(ride) => (isOpen(ride.bookingS
 
 function LiveRide({ ride }: { ride: Ride }) {
   const { startLocation, endLocation, bookingStatus: status } = ride;
-  const route = useRoute(startLocation, endLocation);
+  const trip = useRoute(startLocation, endLocation).data;
   const car = useDriverLocation(ride.bookingId).data;
   const carAt = ride.driverId ? car?.position : undefined;
+  // Until the driver arrives, the map shows their way to the pickup. After that it shows the trip.
+  const coming = status === 'DRIVER_ASSIGNED' && !!carAt;
+  const lastCarAt = useEvery(carAt ?? null, 30_000);
+  const wayToPickup = useRoute(coming ? lastCarAt : null, startLocation).data;
   const markers = useMemo<Marker[]>(
-    () => [{ kind: 'pickup', point: startLocation }, { kind: 'destination', point: endLocation }, ...(carAt ? [{ kind: 'car' as const, point: carAt }] : [])],
-    [startLocation, endLocation, carAt],
+    () => [{ kind: 'pickup', point: startLocation }, ...(coming ? [] : [{ kind: 'destination' as const, point: endLocation }]), ...(carAt ? [{ kind: 'car' as const, point: carAt }] : [])],
+    [startLocation, endLocation, coming, carAt],
   );
   const arrives = status !== 'CAB_ARRIVED' && ride.driverId ? car?.arrivesAt : null;
   return (
@@ -33,7 +37,7 @@ function LiveRide({ ride }: { ride: Ride }) {
         </Card>
       )}
       {ride.driverId && <DriverCard ride={ride} />}
-      <Map markers={markers} path={route.data?.points} center={startLocation} />
+      <Map markers={markers} path={(coming ? wayToPickup : trip)?.points} center={startLocation} />
       <Card>
         <RideAddresses ride={ride} />
         <dl>{ride.farePaise !== null && <Line label="Price">{money(ride.farePaise)} ({ride.paymentMethod === 'CASH' ? 'cash' : 'online'})</Line>}</dl>

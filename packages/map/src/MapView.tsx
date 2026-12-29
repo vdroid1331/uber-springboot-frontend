@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import worker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { glider } from './glide';
 
 export type Marker = { kind: 'pickup' | 'destination' | 'car' | 'me'; point: GeoPoint };
 export type MapProps = {
@@ -29,11 +30,13 @@ const LOOK: Record<Marker['kind'], [text: string, label: string]> = {
   me: ['●', 'You'],
 };
 const lngLat = (p: GeoPoint): [number, number] => [p.longitude, p.latitude];
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export default function MapView({ markers, path, center, onPick }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map>(null);
   const shown = useRef<Partial<Record<Marker['kind'], maplibregl.Marker>>>({});
+  const [glide] = useState(glider);
   const [works] = useState(() => !!document.createElement('canvas').getContext('webgl2'));
   const [ready, setReady] = useState(false);
   const pick = useEffectEvent((e: maplibregl.MapMouseEvent) => onPick?.({ latitude: e.lngLat.lat, longitude: e.lngLat.lng }));
@@ -59,12 +62,13 @@ export default function MapView({ markers, path, center, onPick }: MapProps) {
     });
     const markersOnMap = shown.current;
     return () => {
+      glide.stop();
       for (const kind of Object.keys(markersOnMap)) delete markersOnMap[kind as Marker['kind']];
       setReady(false);
       created.remove();
       map.current = null;
     };
-  }, []);
+  }, [glide]);
 
   useEffect(() => {
     if (!map.current) return;
@@ -72,10 +76,12 @@ export default function MapView({ markers, path, center, onPick }: MapProps) {
       const wanted = markers.find((m) => m.kind === kind);
       const existing = shown.current[kind];
       if (!wanted) {
+        if (kind === 'car') glide.stop();
         existing?.remove();
         delete shown.current[kind];
       } else if (existing) {
-        existing.setLngLat(lngLat(wanted.point));
+        if (kind === 'car' && !reducedMotion()) glide.to(existing, wanted.point);
+        else existing.setLngLat(lngLat(wanted.point));
       } else {
         const element = document.createElement('div');
         [element.textContent, element.ariaLabel] = LOOK[kind];
@@ -84,7 +90,7 @@ export default function MapView({ markers, path, center, onPick }: MapProps) {
         shown.current[kind] = new maplibregl.Marker({ element }).setLngLat(lngLat(wanted.point)).addTo(map.current);
       }
     }
-  }, [markers]);
+  }, [markers, glide]);
 
   useEffect(() => {
     if (!ready) return;
@@ -96,13 +102,17 @@ export default function MapView({ markers, path, center, onPick }: MapProps) {
     const points = [...markers.map((m) => m.point), ...(path ?? [])];
     const bounds = new maplibregl.LngLatBounds();
     for (const point of points.length ? points : [center]) bounds.extend(lngLat(point));
-    map.current?.fitBounds(bounds, { padding: { top: 50, right: 50, bottom: 80, left: 50 }, maxZoom: 15, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600 });
+    map.current?.fitBounds(bounds, { padding: { top: 50, right: 50, bottom: 80, left: 50 }, maxZoom: 15, duration: reducedMotion() ? 0 : 600 });
   });
-  const places = JSON.stringify([markers.filter((m) => m.kind !== 'car' && m.kind !== 'me'), path?.length]);
+  const places = JSON.stringify(markers.filter((m) => m.kind !== 'car' && m.kind !== 'me'));
   useEffect(() => {
     moved.current = false;
     showAll();
   }, [places]);
+  const hasPath = !!path?.length;
+  useEffect(() => {
+    if (hasPath && !moved.current) showAll();
+  }, [hasPath]);
   // The car moves all the time. The view follows only when the car would leave it.
   useEffect(() => {
     const view = map.current?.getBounds();

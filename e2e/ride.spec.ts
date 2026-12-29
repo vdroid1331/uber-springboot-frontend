@@ -86,6 +86,11 @@ test('a rider books, a driver accepts, and both follow the ride to the end witho
     await expect(rider.getByText('Blue Tata Nexon (SUV)')).toBeVisible();
     await expect(rider.getByText(plate)).toBeVisible();
     await expect(rider.getByText(/Your driver arrives at/)).toBeVisible();
+    const car = rider.getByRole('img', { name: 'Car' });
+    await expect(car).toBeInViewport();
+    const before = await car.boundingBox();
+    await driverContext.setGeolocation({ ...pickup, latitude: pickup.latitude + 0.005 });
+    await expect(async () => expect(await car.boundingBox()).not.toEqual(before)).toPass({ timeout: 15_000 });
   });
 
   await test.step('a second tab opens the same ride, and a lost connection comes back', async () => {

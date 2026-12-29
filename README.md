@@ -13,7 +13,7 @@ The rider and driver apps of a ride-hailing service, called Tripwing here, and t
 | `packages/api` | Every API call, with types generated from the services. Renews an old token once and repeats the call |
 | `packages/realtime` | One STOMP connection per app. It reconnects by itself and then loads everything again |
 | `packages/auth` | Sign up, sign in, password reset, verification, devices, and the guard for signed-in pages |
-| `packages/map` | The map and the position of the device |
+| `packages/map` | The map, where cars glide from one position to the next, and the position of the device |
 | `packages/rides` | What both apps need for rides: history, receipt, rating, cancelling |
 | `packages/ui` | Theme (light and dark), form fields, loading, empty and error states, names and formats |
 
@@ -56,6 +56,7 @@ Start the services, then run `pnpm api:types`. The type check shows what no long
 
 ## Good to know
 
+- The rider sees the car live: first its way to the pickup, then the trip. The driver app sends a position every 4 seconds.
 - The driver app must stay open with the screen on. Browsers stop sending the location in the background, and after 30 seconds without it the driver is offline.
 - Location and installing need HTTPS, except on `localhost`.
 - Maps come from [OpenFreeMap](https://openfreemap.org/). `VITE_MAP_STYLE` and `VITE_MAP_STYLE_DARK` set another MapLibre style.

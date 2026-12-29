@@ -1,4 +1,4 @@
-import { api, ApiError, type DriverLocationMessage, type GeoPoint, type Ride } from '@ride/api';
+import { api, ApiError, type DriverLocationMessage, type GeoPoint, type Ride, type RoutePath } from '@ride/api';
 import { useTopic } from '@ride/realtime';
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -19,7 +19,13 @@ export const usePayment = (id: number, enabled: boolean, refetchInterval: number
 export const useDriverLocation = (id: number) => useQuery<DriverLocationMessage>({ queryKey: ['driver-location', id], queryFn: skipToken, staleTime: Infinity });
 
 export const useRoute = (from: GeoPoint | null | undefined, to: GeoPoint | null | undefined) =>
-  useQuery({ queryKey: ['route', from, to], queryFn: from && to ? () => api.map.route(from, to) : skipToken, staleTime: Infinity });
+  useQuery({
+    queryKey: ['route', from, to],
+    queryFn: from && to ? () => api.map.route(from, to) : skipToken,
+    staleTime: Infinity,
+    // While the car moves, the last line to the same place stays until the new one is there
+    placeholderData: (last: RoutePath | undefined, query) => (from && JSON.stringify(query?.queryKey[2]) === JSON.stringify(to) ? last : undefined),
+  });
 
 /** Keeps everything about rides up to date. Used once in each app. */
 export function useRideUpdates() {

@@ -1,9 +1,9 @@
 import { api, type Ride, type RideStatus } from '@ride/api';
 import { Map, type Marker } from '@ride/map';
-import { CancelRide, RateRide, ReceiptCard, RideAddresses, RidePage, usePayment, usePeople, useRoute, useShowRide } from '@ride/rides';
+import { CancelRide, RateRide, ReceiptCard, RideAddresses, RidePage, useEvery, usePayment, usePeople, useRoute, useShowRide } from '@ride/rides';
 import { Button, buttonClass, Card, distance, duration, ErrorNotice, Field, isOpen, isUnpaid, Line, Load, money, Notice, Rating, RIDE_STATUS, Title, useZodForm } from '@ride/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import { useDuty } from './duty';
@@ -40,17 +40,6 @@ function Drive({ ride }: { ride: Ride }) {
       {status !== 'IN_RIDE' && <CancelRide ride={ride} by="driver" />}
     </>
   );
-}
-
-/** A value that changes at most this often, so that the route is not asked for at every step of the car. */
-function useEvery<T>(value: T | null, ms: number) {
-  const [kept, setKept] = useState(value);
-  const update = useEffectEvent(() => setKept(value));
-  useEffect(() => {
-    const timer = setInterval(() => update(), ms);
-    return () => clearInterval(timer);
-  }, [ms]);
-  return kept ?? value;
 }
 
 function NextStep({ ride }: { ride: Ride }) {
