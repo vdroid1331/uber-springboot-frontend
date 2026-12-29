@@ -128,6 +128,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/refunds": {
         parameters: {
             query?: never;
@@ -152,6 +168,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
         put?: never;
         post?: never;
         delete?: never;
@@ -208,6 +240,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/bookings/{bookingId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["details"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -216,7 +264,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** Format: int64 */
-            paymentId: number;
+            bookingId: number;
             /** Format: int64 */
             amountPaise: number;
             reason: string;
@@ -270,11 +318,85 @@ export interface components {
             page: number;
             more: boolean;
         };
-        PageOfRefundView: {
-            items: components["schemas"]["RefundView"][];
+        PaymentFilter: {
+            q: string;
+            /** @enum {string} */
+            status: "PENDING" | "PAID" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
+            /** @enum {string} */
+            method: "ONLINE" | "CASH";
+            /** Format: int64 */
+            riderId: number;
+            /** Format: int64 */
+            driverId: number;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+        };
+        TableRequest: {
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            sort: string;
+        };
+        PageOfPaymentRow: {
+            items: components["schemas"]["PaymentRow"][];
             /** Format: int32 */
             page: number;
             more: boolean;
+        };
+        PaymentRow: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            bookingId: number;
+            /** Format: int64 */
+            riderId: number;
+            /** Format: int64 */
+            driverId: number;
+            /** @enum {string} */
+            reason: "RIDE" | "CANCELLATION_FEE";
+            /** @enum {string} */
+            method: "ONLINE" | "CASH";
+            /** @enum {string} */
+            status: "PENDING" | "PAID" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
+            /** Format: int64 */
+            amountPaise: number;
+            /** Format: int64 */
+            commissionPaise: number;
+            /** Format: int64 */
+            refundedPaise: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            paidAt: string;
+        };
+        PageOfRefundRow: {
+            items: components["schemas"]["RefundRow"][];
+            /** Format: int32 */
+            page: number;
+            more: boolean;
+        };
+        RefundRow: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            bookingId: number;
+            /** Format: int64 */
+            amountPaise: number;
+            reason: string;
+            /** @enum {string} */
+            status: "REQUESTED" | "APPROVED" | "DONE" | "REJECTED";
+            /** Format: int64 */
+            requestedBy: number;
+            /** Format: int64 */
+            decidedBy: number;
+            providerRefundId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         LedgerSummary: {
             accounts: components["schemas"]["Total"][];
@@ -307,6 +429,43 @@ export interface components {
             cashCollectedPaise: number;
             /** Format: int64 */
             payments: number;
+        };
+        Details: {
+            payment: components["schemas"]["PaymentRow"];
+            orders: components["schemas"]["OrderRow"][];
+            events: components["schemas"]["ProviderEvent"][];
+            refunds: components["schemas"]["RefundRow"][];
+            ledger: components["schemas"]["LedgerRow"][];
+        };
+        LedgerRow: {
+            reference: string;
+            /** @enum {string} */
+            account: "PROVIDER" | "DRIVER_CASH" | "DRIVER" | "COMMISSION";
+            /** Format: int64 */
+            amountPaise: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OrderRow: {
+            /** Format: int64 */
+            id: number;
+            provider: string;
+            providerOrderId: string;
+            providerPaymentId: string;
+            /** @enum {string} */
+            status: "OPEN" | "PAID" | "FAILED" | "EXPIRED" | "PAID_TWICE" | "RETURNED";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ProviderEvent: {
+            eventId: string;
+            providerOrderId: string;
+            providerPaymentId: string;
+            state: string;
+            /** Format: int64 */
+            amountPaise: number;
+            /** Format: date-time */
+            receivedAt: string;
         };
     };
     responses: never;
@@ -506,12 +665,11 @@ export interface operations {
             };
         };
     };
-    refunds: {
+    search: {
         parameters: {
-            query?: {
-                status?: "REQUESTED" | "APPROVED" | "DONE" | "REJECTED";
-                page?: number;
-                size?: number;
+            query: {
+                filter: components["schemas"]["PaymentFilter"];
+                table: components["schemas"]["TableRequest"];
             };
             header?: never;
             path?: never;
@@ -525,7 +683,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageOfRefundView"];
+                    "*/*": components["schemas"]["PageOfPaymentRow"];
+                };
+            };
+        };
+    };
+    refunds: {
+        parameters: {
+            query: {
+                status?: "REQUESTED" | "APPROVED" | "DONE" | "REJECTED";
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageOfRefundRow"];
                 };
             };
         };
@@ -546,6 +727,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LedgerSummary"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["PaymentFilter"];
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -610,6 +814,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PaymentView"];
+                };
+            };
+        };
+    };
+    details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Details"];
                 };
             };
         };

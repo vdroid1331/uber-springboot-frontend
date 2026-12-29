@@ -96,6 +96,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/location/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/location/live/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -129,6 +161,19 @@ export interface components {
             name: string;
             address: string;
             location: components["schemas"]["GeoPoint"];
+        };
+        LiveDriver: {
+            /** Format: int64 */
+            driverId: number;
+            position: components["schemas"]["GeoPoint"];
+            /** @enum {string} */
+            carType: "HATCHBACK" | "SEDAN" | "COMPACT_SUV" | "SUV" | "XL";
+            /** Format: int64 */
+            bookingId: number;
+        };
+        Online: {
+            /** Format: int64 */
+            drivers: number;
         };
         OnlineView: {
             online: boolean;
@@ -315,6 +360,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Place"][];
+                };
+            };
+        };
+    };
+    live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LiveDriver"][];
+                };
+            };
+        };
+    };
+    count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Online"];
                 };
             };
         };

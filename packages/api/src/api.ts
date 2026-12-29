@@ -1,7 +1,7 @@
 import { request, appPath } from './client';
 import type {
   Account, CancelReason, DocumentType, Driver, DriverDocument, Earnings, EarningsDay, GeoPoint, MockOutcome, Order, Page, Payment, PaymentMethod,
-  Place, Quote, QuoteRequest, Receipt, Review, Ride, RidePeople, RideStatus, Rider, RoutePath, SaveDriver, SavedPlace, Session, Signup,
+  Place, Quote, QuoteRequest, Receipt, ReceivedReview, Review, Ride, RidePeople, RideStatus, Rider, RoutePath, SaveDriver, SavedPlace, Session, SignInStep, Signup,
 } from './types';
 
 const AUTH = '/api/v1/auth';
@@ -19,7 +19,10 @@ export const api = {
   auth: {
     me: () => get<Account>(`${AUTH}/me`),
     signUp: (role: 'rider' | 'driver', body: Signup) => post<Account>(`${AUTH}/signup/${role}`, body),
-    signIn: (email: string, password: string) => post(`${AUTH}/signin`, { email, password }),
+    signIn: (email: string, password: string) => post<SignInStep>(`${AUTH}/signin`, { email, password }),
+    /** The second step for staff. */
+    signInCode: (challenge: string, code: string) => post<SignInStep>(`${AUTH}/signin/totp`, { challenge, code }),
+    confirmCode: (code: string) => post(`${AUTH}/confirm`, { code }),
     signOut: () => post(`${AUTH}/signout`),
     sessions: () => get<Session[]>(`${AUTH}/sessions`),
     endSession: (id: string) => remove(`${AUTH}/sessions/${encodeURIComponent(id)}`),
@@ -56,6 +59,11 @@ export const api = {
   reviews: {
     mine: (rideId: number) => get<Review[]>(`/api/v1/reviews?bookingId=${rideId}`),
     create: (bookingId: number, rating: number, content: string | null) => post<Review>('/api/v1/reviews', { bookingId, rating, content }),
+  },
+  /** What others wrote about the person who is signed in. */
+  received: {
+    list: () => get<ReceivedReview[]>('/api/v1/reviews/received'),
+    report: (id: number, reason: string) => post(`/api/v1/reviews/${id}/report`, { reason }),
   },
   rider: {
     get: () => get<Rider>('/api/v1/riders/me'),

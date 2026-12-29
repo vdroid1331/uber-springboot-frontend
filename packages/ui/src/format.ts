@@ -42,7 +42,7 @@ export const PAYMENT_STATUS: Record<PaymentStatus, string> = {
 };
 export const isUnpaid = (status: PaymentStatus | null) => status === 'PENDING' || status === 'FAILED';
 
-export const CANCEL_REASONS: Record<CancelReason, { text: string; by: 'rider' | 'driver' }> = {
+export const CANCEL_REASONS: Record<CancelReason, { text: string; by: 'rider' | 'driver' | 'staff' }> = {
   CHANGED_PLANS: { text: 'My plans changed', by: 'rider' },
   WAIT_TOO_LONG: { text: 'The wait is too long', by: 'rider' },
   WRONG_ADDRESS: { text: 'The address is wrong', by: 'rider' },
@@ -51,6 +51,9 @@ export const CANCEL_REASONS: Record<CancelReason, { text: string; by: 'rider' | 
   CAR_PROBLEM: { text: 'Problem with my car', by: 'driver' },
   UNSAFE: { text: 'I do not feel safe', by: 'driver' },
   DRIVER_OTHER: { text: 'Another reason', by: 'driver' },
+  SAFETY: { text: 'Someone may be in danger', by: 'staff' },
+  TECHNICAL_PROBLEM: { text: 'Technical problem', by: 'staff' },
+  STAFF_OTHER: { text: 'Another reason', by: 'staff' },
 };
 
 export const DOCUMENT_NAMES: Record<DocumentType, string> = {

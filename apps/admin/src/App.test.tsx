@@ -1,8 +1,101 @@
-import { render, screen } from '@testing-library/react';
-import { expect, test } from 'vitest';
-import { App } from './App';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-test('shows the app title', () => {
-  render(<App />);
-  expect(screen.getByRole('heading', { name: 'Admin app' })).toBeDefined();
+let permissions: string[];
+let signedIn: boolean;
+let confirmed: boolean;
+let calls: { method: string; path: string; body: unknown }[];
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const rider = { id: 7, name: 'Asha Rao', phoneNumber: '•••••••3210', rating: null, suspended: false, createdAt: '2026-12-01T10:00:00Z' };
+const refund = { id: 3, bookingId: 5, amountPaise: 1000, reason: 'Late', status: 'REQUESTED', requestedBy: 1, decidedBy: null, providerRefundId: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z' };
+
+beforeEach(() => {
+  permissions = [];
+  signedIn = true;
+  confirmed = false;
+  calls = [];
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const path = url.replace('/admin/api/v1', ''), method = init?.method ?? 'GET';
+    calls.push({ method, path, body: init?.body ? JSON.parse(init.body as string) : null });
+    if (path === '/auth/me') return signedIn ? json({ id: 1, email: 'ops@example.com', phoneNumber: null, roles: ['X'], permissions }) : json({}, 401);
+    if (path === '/auth/refresh') return json({}, 401);
+    if (path === '/auth/signin') return json({ next: 'SET_UP_TOTP', challenge: 'c', totpSecret: 'ABCDEFGH', totpUri: 'otpauth://totp/x?secret=ABCDEFGH' });
+    if (path === '/auth/signin/totp') { signedIn = true; return json({ recoveryCodes: ['aaaa-1111'] }); }
+    if (path === '/auth/confirm') { confirmed = true; return new Response(null, { status: 204 }); }
+    if (path.startsWith('/riders?')) return json({ items: [rider], page: 0, more: true });
+    if (path.startsWith('/payments/refunds?')) return json({ items: [refund], page: 0, more: false });
+    if (path === '/payments/refunds/3/approve') return confirmed ? json({}) : json({ detail: 'Enter a new code first.', code: 'SECOND_FACTOR_NEEDED' }, 403);
+    return json({}, 404);
+  });
+});
+afterEach(cleanup);
+
+/** Loaded again for each test, so that nobody is still signed in from the one before. */
+async function open(path: string) {
+  vi.resetModules();
+  const { App } = await import('./App');
+  render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+}
+const asked = (method: string, path: string) => calls.filter((c) => c.method === method && c.path === path).length;
+
+test('staff see the screens they may use, and no others', async () => {
+  permissions = ['rider:view', 'audit:view'];
+  await open('/pricing');
+  expect(await screen.findByText('You do not have access to this page')).toBeDefined();
+  const menu = within(screen.getByRole('navigation', { name: 'Main', hidden: true }));
+  expect(menu.getAllByRole('link', { hidden: true }).map((link) => link.textContent)).toEqual(['Riders', 'Audit log', 'Account']);
+});
+
+test('the first sign-in connects an authenticator app and shows the recovery codes once', async () => {
+  signedIn = false;
+  permissions = ['rider:view'];
+  await open('/');
+  fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'ops@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password-123' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(await screen.findByText('ABCD EFGH')).toBeDefined();
+  fireEvent.change(screen.getByLabelText('Code'), { target: { value: '123456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findByText('aaaa-1111')).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'I have saved them' }));
+  expect(await screen.findByRole('heading', { name: 'Riders' })).toBeDefined();
+});
+
+test('search, sorting and pages are done by the server', async () => {
+  permissions = ['rider:view'];
+  await open('/riders');
+  expect(await screen.findByRole('link', { name: 'Asha Rao' })).toBeDefined();
+  expect(calls.at(-1)?.path).toBe('/riders?sort=-createdAt&size=25');
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await waitFor(() => expect(calls.at(-1)?.path).toContain('page=1'));
+  fireEvent.click(screen.getByRole('button', { name: /^Name/ }));
+  await waitFor(() => expect(calls.at(-1)?.path).toBe('/riders?sort=name&size=25'));
+  expect(screen.getByRole('columnheader', { name: /^Name/ }).getAttribute('aria-sort')).toBe('ascending');
+  fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'asha' } });
+  await waitFor(() => expect(calls.at(-1)?.path).toBe('/riders?sort=name&q=asha&size=25'));
+});
+
+test('a refund asks for a new code and then goes on by itself', async () => {
+  permissions = ['refund:approve'];
+  await open('/refunds');
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Approve refund' }));
+  fireEvent.change(await screen.findByLabelText('Code'), { target: { value: '123456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await waitFor(() => expect(asked('POST', '/payments/refunds/3/approve')).toBe(2));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+test('without the code nothing is sent again', async () => {
+  permissions = ['refund:approve'];
+  await open('/refunds');
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Approve refund' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+  expect(await screen.findByText('Enter a new code first.')).toBeDefined();
+  expect(asked('POST', '/payments/refunds/3/approve')).toBe(1);
 });

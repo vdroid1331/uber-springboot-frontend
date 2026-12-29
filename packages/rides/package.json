@@ -15,7 +15,8 @@
     "@ride/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "react": "catalog:",
-    "react-router": "catalog:"
+    "react-router": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:",

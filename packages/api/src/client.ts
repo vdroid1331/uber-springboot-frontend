@@ -17,11 +17,21 @@ const OFFLINE = 'No connection. Check your internet and try again.';
 let app: AppId = 'rider';
 let onSignedOut = () => {};
 let refreshing: Promise<boolean> | null = null;
+let askForCode: (() => Promise<boolean>) | null = null;
+let asking: Promise<boolean> | null = null;
 
 /** Called once, before the app starts. */
 export function configureApi(id: AppId, signedOut: () => void) {
   app = id;
   onSignedOut = signedOut;
+}
+
+/**
+ * Some things staff do need a fresh code from their authenticator app. The handler asks for it and returns whether it was right.
+ * The request is then sent again.
+ */
+export function onCodeNeeded(handler: (() => Promise<boolean>) | null) {
+  askForCode = handler;
 }
 
 export const appPath = () => `/${app}`;
@@ -63,10 +73,23 @@ function refresh(): Promise<boolean> {
   return refreshing;
 }
 
+/** Asks once, however many requests wait for it. */
+function confirmCode(): Promise<boolean> {
+  asking ??= (askForCode?.() ?? Promise.resolve(false)).finally(() => {
+    asking = null;
+  });
+  return asking;
+}
+
+type Problem = { detail?: string; code?: string; errors?: Record<string, string> } | null;
+
+const isJson = (response: Response) => response.headers.get('Content-Type')?.includes('json');
+
 /** Paths where a 401 means a wrong password, not an old token. */
 const isSignIn = (path: string) => path.startsWith('/api/v1/auth/sign') || path === '/api/v1/auth/refresh';
 
-export async function request<T>(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+/** Returns the answer if it is a good one. */
+async function answer(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<Response> {
   let response = await send(method, path, body, headers);
   if (response.status === 401 && !isSignIn(path)) {
     if (await refresh()) {
@@ -76,11 +99,26 @@ export async function request<T>(method: string, path: string, body?: unknown, h
       onSignedOut();
     }
   }
-  const text = await response.text();
-  const data: unknown = text && response.headers.get('Content-Type')?.includes('json') ? JSON.parse(text) : null;
-  if (response.ok) {
-    return data as T;
+  if (response.ok) return response;
+  const problem = (isJson(response) ? await response.json().catch(() => null) : null) as Problem;
+  if (problem?.code === 'SECOND_FACTOR_NEEDED' && (await confirmCode())) {
+    return answer(method, path, body, headers);
   }
-  const problem = data as { detail?: string; errors?: Record<string, string> } | null;
   throw new ApiError(response.status, problem?.detail ?? 'Something went wrong. Please try again.', problem?.errors);
+}
+
+export async function request<T>(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+  const response = await answer(method, path, body, headers);
+  const text = await response.text();
+  return (text && isJson(response) ? JSON.parse(text) : null) as T;
+}
+
+/** Saves a file from the server on the device. */
+export async function download(path: string) {
+  const response = await answer('GET', path);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = /filename="?([^";]+)/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }

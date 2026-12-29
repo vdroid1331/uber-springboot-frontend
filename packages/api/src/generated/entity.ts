@@ -80,6 +80,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/riders/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revealRider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drivers/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revealDriver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/riders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["riders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/riders/{id}": {
         parameters: {
             query?: never;
@@ -104,6 +152,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/riders/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportRiders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["drivers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -192,6 +272,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/drivers/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportDrivers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -208,6 +304,7 @@ export interface components {
             rating: number;
             /** Format: date-time */
             createdAt: string;
+            suspended: boolean;
         };
         GeoPoint: {
             /** Format: double */
@@ -249,6 +346,7 @@ export interface components {
             rating: number;
             car: components["schemas"]["CarDetails"];
             approvalNote: string;
+            suspended: boolean;
         };
         SaveDriverRequest: {
             name: string;
@@ -266,6 +364,68 @@ export interface components {
             size: number;
             /** Format: date-time */
             uploadedAt: string;
+        };
+        RevealRequest: {
+            reason: string;
+        };
+        PersonalDetails: {
+            phoneNumber: string;
+            licenseNumber: string;
+        };
+        TableRequest: {
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            sort: string;
+        };
+        PageOfRiderRow: {
+            items: components["schemas"]["RiderRow"][];
+            /** Format: int32 */
+            page: number;
+            more: boolean;
+        };
+        RiderRow: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            phoneNumber: string;
+            /** Format: double */
+            rating: number;
+            suspended: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DriverFilter: {
+            q: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "DENIED";
+            suspended: boolean;
+            ready: boolean;
+        };
+        DriverRow: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            phoneNumber: string;
+            /** @enum {string} */
+            approvalStatus: "PENDING" | "APPROVED" | "DENIED";
+            suspended: boolean;
+            /** Format: double */
+            rating: number;
+            plateNumber: string;
+            /** @enum {string} */
+            carType: "HATCHBACK" | "SEDAN" | "COMPACT_SUV" | "SUV" | "XL";
+            /** Format: int32 */
+            documents: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PageOfDriverRow: {
+            items: components["schemas"]["DriverRow"][];
+            /** Format: int32 */
+            page: number;
+            more: boolean;
         };
     };
     responses: never;
@@ -467,6 +627,82 @@ export interface operations {
             };
         };
     };
+    revealRider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonalDetails"];
+                };
+            };
+        };
+    };
+    revealDriver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonalDetails"];
+                };
+            };
+        };
+    };
+    riders: {
+        parameters: {
+            query: {
+                q?: string;
+                suspended?: boolean;
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageOfRiderRow"];
+                };
+            };
+        };
+    };
     rider: {
         parameters: {
             query?: never;
@@ -505,6 +741,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PlaceView"][];
+                };
+            };
+        };
+    };
+    exportRiders: {
+        parameters: {
+            query: {
+                q?: string;
+                suspended?: boolean;
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    drivers: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["DriverFilter"];
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageOfDriverRow"];
                 };
             };
         };
@@ -603,6 +886,29 @@ export interface operations {
             path: {
                 type: "LICENCE" | "VEHICLE_REGISTRATION" | "INSURANCE";
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    exportDrivers: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["DriverFilter"];
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

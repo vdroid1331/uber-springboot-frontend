@@ -50,11 +50,19 @@ export function useMe() {
   });
 }
 
-export function useSignIn() {
+/** Loads the account after the cookies are there, which opens the app. */
+export function useEnter() {
   const queries = useQueryClient();
+  return async () => {
+    queries.setQueryData(ME, await api.auth.me());
+  };
+}
+
+export function useSignIn() {
+  const enter = useEnter();
   return async (email: string, password: string) => {
     await api.auth.signIn(email, password);
-    queries.setQueryData(ME, await api.auth.me());
+    await enter();
   };
 }
 

@@ -1,7 +1,7 @@
 import { api, type Place, type Rider } from '@ride/api';
 import { AccountSettings } from '@ride/auth';
 import { DEFAULT_CENTER } from '@ride/map';
-import { placeText, soon } from '@ride/rides';
+import { placeText, ReceivedReviews, soon } from '@ride/rides';
 import { Button, Card, ErrorNotice, Field, Load, Notice, Rating, Title, useZodForm } from '@ride/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -15,6 +15,7 @@ export function AccountPage() {
       <Title>Account</Title>
       <Load query={rider}>{(data) => <Details rider={data} />}</Load>
       <SavedPlaces />
+      <ReceivedReviews />
       <AccountSettings />
     </>
   );

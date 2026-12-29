@@ -1,0 +1,22 @@
+import { useAccount } from '@ride/auth';
+
+/** The menu. People see the screens they have the permission for. */
+export const SCREENS = [
+  { to: '/overview', label: 'Overview', permission: 'dashboard:view' },
+  { to: '/live', label: 'Live map', permission: 'ride:view' },
+  { to: '/rides', label: 'Rides', permission: 'ride:view' },
+  { to: '/riders', label: 'Riders', permission: 'rider:view' },
+  { to: '/drivers', label: 'Drivers', permission: 'driver:view' },
+  { to: '/pricing', label: 'Pricing', permission: 'pricing:manage' },
+  { to: '/reviews', label: 'Reviews', permission: 'review:moderate' },
+  { to: '/payments', label: 'Payments', permission: 'payment:view' },
+  { to: '/refunds', label: 'Refunds', permission: 'refund:approve' },
+  { to: '/staff', label: 'Staff and roles', permission: 'staff:manage' },
+  { to: '/audit', label: 'Audit log', permission: 'audit:view' },
+  { to: '/system', label: 'System', permission: 'system:manage' },
+];
+
+export const useMay = () => {
+  const { permissions } = useAccount();
+  return (permission: string) => permissions.includes(permission);
+};

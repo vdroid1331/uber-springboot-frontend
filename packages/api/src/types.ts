@@ -1,3 +1,4 @@
+import type { components as Admin } from './generated/admin';
 import type { components as Auth } from './generated/auth';
 import type { components as Booking } from './generated/booking';
 import type { components as Entity } from './generated/entity';
@@ -10,6 +11,7 @@ type Empty<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
 /** Fields a request may leave out. */
 type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 
+type S = Admin['schemas'];
 type A = Auth['schemas'];
 type B = Booking['schemas'];
 type E = Entity['schemas'];
@@ -21,7 +23,9 @@ export type GeoPoint = L['GeoPoint'];
 export type Page<T> = { items: T[]; page: number; more: boolean };
 
 export type Signup = A['Signup'];
-export type Account = A['AccountView'];
+/** People who were invited as staff have no phone number. */
+export type Account = Empty<A['AccountView'], 'phoneNumber'>;
+export type SignInStep = Empty<A['SigninView'], 'next' | 'challenge' | 'totpSecret' | 'totpUri' | 'recoveryCodes' | 'account'>;
 export type Session = Empty<A['SessionView'], 'userAgent' | 'ip'>;
 
 export type Ride = Empty<
@@ -58,6 +62,36 @@ export type Place = L['Place'];
 export type RoutePath = L['RoutePath'];
 
 export type Review = Empty<R['ReviewView'], 'content'>;
+export type ReceivedReview = Empty<R['ReceivedReview'], 'content'>;
+
+/** For staff. */
+export type City = B['City'];
+export type RideRow = Empty<B['RideRow'], 'driverId' | 'city' | 'carType' | 'startAddress' | 'endAddress' | 'farePaise' | 'paymentMethod' | 'paymentStatus' | 'endTime'>;
+export type OpenRide = Empty<B['OpenRide'], 'driverId' | 'startAddress' | 'endAddress'>;
+export type Timeline = Empty<Omit<B['Timeline'], 'history'>, 'cancelReason' | 'startedAt' | 'endedAt'> & { history: Empty<B['TimelineEntry'], 'driverId' | 'note'>[] };
+export type Prices = B['Prices'];
+export type PriceList = B['PriceList'];
+export type PriceVersion = Empty<B['PriceVersion'], 'changedBy' | 'note'>;
+export type PricePreview = B['Preview'];
+export type LiveDriver = Empty<L['LiveDriver'], 'carType' | 'bookingId'>;
+export type RiderRow = Empty<E['RiderRow'], 'rating'>;
+export type DriverRow = Empty<E['DriverRow'], 'rating' | 'plateNumber' | 'carType'>;
+export type ApprovalStatus = DriverRow['approvalStatus'];
+export type PersonalDetails = Empty<E['PersonalDetails'], 'licenseNumber'>;
+export type PaymentRow = Empty<P['PaymentRow'], 'driverId' | 'paidAt'>;
+export type RefundRow = Empty<P['RefundRow'], 'decidedBy' | 'providerRefundId'>;
+export type PaymentDetails = Omit<P['Details'], 'payment' | 'refunds' | 'orders'> & { payment: PaymentRow; refunds: RefundRow[]; orders: Empty<P['OrderRow'], 'providerPaymentId'>[] };
+export type LedgerSummary = P['LedgerSummary'];
+export type ReviewRow = Empty<R['ReviewRow'], 'content' | 'reportReason' | 'reportedAt' | 'moderatedAt'>;
+export type Overview = Omit<Empty<S['Overview'], 'driversOnline' | 'completionRate'>, 'today' | 'days'> & { today: ReportDay; days: ReportDay[] };
+export type ReportDay = Empty<S['Day'], 'secondsToMatch'>;
+export type AuditEntry = Empty<S['AuditEntry'], 'note'>;
+export type FlagView = Empty<S['FlagView'], 'changedBy' | 'changedAt'>;
+export type ServiceView = S['ServiceView'];
+export type DeadLetter = Empty<S['DeadLetter'], 'consumer' | 'messageKey' | 'payload' | 'error' | 'decidedBy' | 'decidedAt'>;
+export type StaffMember = Empty<A['StaffView'], 'lastSeenAt'>;
+export type Role = A['RoleView'];
+export type Roles = A['RolesView'];
 
 /** Live messages. They are not part of the API description. */
 export type RideStatusMessage = { bookingId: number; status: RideStatus; driverId: number | null; revision: number };

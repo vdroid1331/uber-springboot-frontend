@@ -16,6 +16,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews/{id}/moderation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["decide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reviews": {
         parameters: {
             query?: never;
@@ -26,6 +42,54 @@ export interface paths {
         get: operations["all"];
         put?: never;
         post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["received"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -60,12 +124,63 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        ModerationRequest: {
+            hidden: boolean;
+            note: string;
+        };
         CreateReviewRequest: {
             /** Format: int64 */
             bookingId: number;
             content?: string;
             /** Format: double */
             rating: number;
+        };
+        ReportRequest: {
+            reason: string;
+        };
+        TableRequest: {
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            sort: string;
+        };
+        PageOfReviewRow: {
+            items: components["schemas"]["ReviewRow"][];
+            /** Format: int32 */
+            page: number;
+            more: boolean;
+        };
+        ReviewRow: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            bookingId: number;
+            /** @enum {string} */
+            author: "RIDER" | "DRIVER" | "ADMIN";
+            /** Format: int64 */
+            riderId: number;
+            /** Format: int64 */
+            driverId: number;
+            content: string;
+            /** Format: double */
+            rating: number;
+            reportReason: string;
+            /** Format: date-time */
+            reportedAt: string;
+            hidden: boolean;
+            /** Format: date-time */
+            moderatedAt: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ReceivedReview: {
+            /** Format: int64 */
+            id: number;
+            content: string;
+            /** Format: double */
+            rating: number;
+            reported: boolean;
         };
     };
     responses: never;
@@ -144,6 +259,30 @@ export interface operations {
             };
         };
     };
+    decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     all: {
         parameters: {
             query?: {
@@ -186,6 +325,74 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReviewView"];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                state?: "REPORTED" | "HIDDEN";
+                q?: string;
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageOfReviewRow"];
+                };
+            };
+        };
+    };
+    received: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReceivedReview"][];
                 };
             };
         };

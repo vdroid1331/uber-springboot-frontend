@@ -25,7 +25,7 @@ function Contact() {
             : <Button kind="quiet" busy={link.isPending} onClick={() => link.mutate()}>Send a new link</Button>)}
           <ErrorNotice error={link.error} />
         </div>
-        <div>
+        {account.phoneNumber && <div>
           <p>{account.phoneNumber} <span className="text-muted">{account.phoneVerified ? '(confirmed)' : '(not confirmed)'}</span></p>
           {!account.phoneVerified && (sms.isSuccess ? (
             <form noValidate className="mt-2 flex items-end gap-2" onSubmit={submit(async ({ code }) => {
@@ -38,7 +38,7 @@ function Contact() {
           ) : <Button kind="quiet" busy={sms.isPending} onClick={() => sms.mutate()}>Send a code</Button>)}
           {formError && <Notice kind="error">{formError}</Notice>}
           <ErrorNotice error={sms.error} />
-        </div>
+        </div>}
       </div>
     </Card>
   );

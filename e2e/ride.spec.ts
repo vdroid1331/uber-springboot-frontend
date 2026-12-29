@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execSync } from 'node:child_process';
+import { totp } from './totp';
 
-// Staff approve drivers. Until the admin app can do it, a script of the platform repo stands in for them.
-const APPROVE = process.env.APPROVE_DRIVER ?? 'node ../scripts/approve-driver.mjs';
-const CUSTOMER = 'http://localhost:5173', DRIVER = 'http://localhost:5174';
+// Nobody can sign up as staff, so a script of the platform repo makes the account.
+const STAFF = process.env.TEST_STAFF ?? 'node ../scripts/test-staff.mjs';
+const CUSTOMER = 'http://localhost:5173', DRIVER = 'http://localhost:5174', ADMIN = 'http://localhost:5175';
 const run = Date.now();
 const password = `pw-${run}`;
 // Away from the drivers of earlier runs
@@ -11,6 +12,14 @@ const pickup = { latitude: 10 + (run % 60_000) / 1000, longitude: 20 + (run % 90
 const destination = { latitude: pickup.latitude + 0.02, longitude: pickup.longitude };
 const plate = `DL ${String(run).slice(-8)}`;
 const errors: string[] = [];
+let staff: { id: number; email: string; password: string };
+
+test.beforeAll(() => {
+  staff = JSON.parse(execSync(`${STAFF} SUPER_ADMIN`, { encoding: 'utf8' }));
+});
+test.afterAll(() => {
+  execSync(`${STAFF} --remove ${staff.id}`);
+});
 
 /** The place search uses a public server, so its answers are fixed here. */
 async function open(page: Page, url: string) {
@@ -31,11 +40,25 @@ async function signUp(page: Page, name: string, email: string, phone: string) {
   await page.getByRole('button', { name: 'Create account' }).click();
 }
 
-test('a rider books, a driver accepts, and both follow the ride to the end without a page refresh', async ({ browser }) => {
+test('a rider books, a driver accepts, both follow the ride to the end without a page refresh, and staff look after it', async ({ browser }) => {
   const riderContext = await browser.newContext();
   const driverContext = await browser.newContext({ permissions: ['geolocation'], geolocation: { ...pickup, latitude: pickup.latitude + 0.01 } });
   const rider = await riderContext.newPage(), driver = await driverContext.newPage();
+  const admin = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const menu = (name: string) => admin.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click();
   const digits = String(run).slice(-8);
+
+  await test.step('a super admin connects an authenticator app', async () => {
+    await open(admin, ADMIN);
+    await admin.getByLabel('Email').fill(staff.email);
+    await admin.getByLabel('Password').fill(staff.password);
+    await admin.getByRole('button', { name: 'Continue' }).click();
+    await expect(admin.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
+    await admin.getByLabel('Code').fill(totp((await admin.locator('code').innerText()).replaceAll(' ', '')));
+    await admin.getByRole('button', { name: 'Sign in' }).click();
+    await admin.getByRole('button', { name: 'I have saved them' }).click();
+    await expect(admin.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  });
 
   await test.step('the driver signs up, adds a car and documents, and is approved', async () => {
     const email = `e2e-driver-${run}@example.com`;
@@ -57,7 +80,14 @@ test('a rider books, a driver accepts, and both follow the ride to the end witho
       await expect(driver.getByRole('button', { name: `Replace ${name}` })).toBeVisible();
     }
     await expect(driver.getByText('We have everything and are checking it')).toBeVisible();
-    execSync(`${APPROVE} ${email}`);
+    await menu('Drivers');
+    await admin.getByRole('link', { name: 'Ready for approval' }).click();
+    await admin.getByLabel('Search').fill(plate);
+    await expect(admin.getByRole('row')).toHaveCount(2);
+    await admin.getByRole('link', { name: 'Ravi Kumar' }).click();
+    await expect(admin.getByText(/•/).first()).toBeVisible();
+    await admin.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(admin.getByText('The driver can go online now.')).toBeVisible();
     await expect(driver.getByRole('heading', { name: 'You are offline' })).toBeVisible();
     await driver.getByRole('switch').click();
     await expect(driver.getByRole('heading', { name: 'You are online' })).toBeVisible();
@@ -86,6 +116,9 @@ test('a rider books, a driver accepts, and both follow the ride to the end witho
     await expect(rider.getByText('Blue Tata Nexon (SUV)')).toBeVisible();
     await expect(rider.getByText(plate)).toBeVisible();
     await expect(rider.getByText(/Your driver arrives at/)).toBeVisible();
+    await menu('Live map');
+    await admin.getByLabel('Status').selectOption('Driver on the way');
+    await expect(admin.getByRole('row').filter({ hasText: 'Driver on the way' }).first()).toBeVisible();
     const car = rider.getByRole('img', { name: 'Car' });
     await expect(car).toBeInViewport();
     const before = await car.boundingBox();
@@ -140,6 +173,32 @@ test('a rider books, a driver accepts, and both follow the ride to the end witho
     await expect(driver.getByRole('row')).toHaveCount(2);
     await rider.getByRole('link', { name: 'Rides', exact: true }).click();
     await expect(rider.getByRole('link', { name: /City Museum/ })).toBeVisible();
+  });
+
+  await test.step('staff see the whole ride, give some money back, and all of it is in the audit log', async () => {
+    await menu('Drivers');
+    await admin.getByLabel('Search').fill(plate);
+    await expect(admin.getByRole('row')).toHaveCount(2);
+    await admin.getByRole('link', { name: 'Ravi Kumar' }).click();
+    await admin.getByRole('main').getByRole('link', { name: 'Rides' }).click();
+    await admin.getByRole('link', { name: /^Ride \d+$/ }).click();
+    await expect(admin.getByText(/Looking for a driver, by the rider/)).toBeVisible();
+    await expect(admin.getByText(/Completed, by the driver/)).toBeVisible();
+    await admin.getByRole('button', { name: 'Ask for a refund' }).click();
+    await admin.getByLabel('Amount in rupees').fill('10');
+    await admin.getByLabel('Reason').fill('Late pickup');
+    await admin.getByRole('button', { name: 'Ask for refund' }).click();
+    await expect(admin.getByText('The refund is waiting for approval.')).toBeVisible();
+    await menu('Refunds');
+    await admin.getByRole('row').filter({ hasText: 'Late pickup' }).first().getByRole('button', { name: 'Approve' }).click();
+    await admin.getByRole('button', { name: 'Approve refund' }).click();
+    await expect(admin.getByRole('dialog')).toBeHidden();
+    await menu('Audit log');
+    await admin.getByLabel('Who').selectOption(staff.email);
+    await expect(admin.getByRole('row')).toHaveCount(4);
+    for (const action of ['driver.approval', 'refund.request', 'refund.approve']) await expect(admin.getByRole('cell', { name: action })).toBeVisible();
+    await menu('Overview');
+    await expect(admin.getByRole('heading', { name: 'Rides by the day they were requested' })).toBeVisible();
   });
 
   for (const page of [rider, driver]) expect(await page.evaluate(() => 'stillTheSamePage' in window)).toBe(true);

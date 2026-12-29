@@ -11,7 +11,8 @@ export type AppText = { role: 'rider' | 'driver'; tagline: string };
 const email = z.email('Enter an email address');
 const newPassword = z.string().min(10, 'Use at least 10 characters').refine((p) => new TextEncoder().encode(p).length <= 72, 'This password is too long');
 
-function Page({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
+/** The frame of the pages without a menu. */
+export function AccountPage({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center p-6">
       <p className="mb-6 text-xl font-bold text-accent">{BRAND}</p>
@@ -28,7 +29,7 @@ export function SignInPage({ tagline }: AppText) {
   const signIn = useSignIn();
   const { field, submit, busy, formError } = useZodForm(z.object({ email, password: z.string().min(1, 'Enter your password') }), { email: '', password: '' });
   return (
-    <Page title="Sign in" footer={<>New here? <TextLink to="/sign-up">Create an account</TextLink></>}>
+    <AccountPage title="Sign in" footer={<>New here? <TextLink to="/sign-up">Create an account</TextLink></>}>
       <p className="text-muted">{tagline}</p>
       <form noValidate className="space-y-4" onSubmit={submit((v) => signIn(v.email, v.password))}>
         <Field label="Email" type="email" autoComplete="email" {...field('email')} />
@@ -37,7 +38,7 @@ export function SignInPage({ tagline }: AppText) {
         <Button type="submit" busy={busy} className="w-full">Sign in</Button>
       </form>
       <TextLink to="/forgot-password">Forgot your password?</TextLink>
-    </Page>
+    </AccountPage>
   );
 }
 
@@ -52,7 +53,7 @@ export function SignUpPage({ role, tagline }: AppText) {
   const signIn = useSignIn();
   const { field, submit, busy, formError } = useZodForm(signUpSchema, { name: '', email: '', phoneNumber: '+91', password: '' });
   return (
-    <Page title="Create an account" footer={<>Already have one? <TextLink to="/sign-in">Sign in</TextLink></>}>
+    <AccountPage title="Create an account" footer={<>Already have one? <TextLink to="/sign-in">Sign in</TextLink></>}>
       <p className="text-muted">{tagline}</p>
       <form noValidate className="space-y-4" onSubmit={submit(async (v) => {
         await api.auth.signUp(role, v);
@@ -65,7 +66,7 @@ export function SignUpPage({ role, tagline }: AppText) {
         {formError && <Notice kind="error">{formError}</Notice>}
         <Button type="submit" busy={busy} className="w-full">Create account</Button>
       </form>
-    </Page>
+    </AccountPage>
   );
 }
 
@@ -73,7 +74,7 @@ export function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const { field, submit, busy, formError } = useZodForm(z.object({ email }), { email: '' });
   return (
-    <Page title="Reset your password" footer={<TextLink to="/sign-in">Back to sign in</TextLink>}>
+    <AccountPage title="Reset your password" footer={<TextLink to="/sign-in">Back to sign in</TextLink>}>
       {sent ? <Notice>If there is an account with this email, a link is on its way. It works for 30 minutes.</Notice> : (
         <form noValidate className="space-y-4" onSubmit={submit((v) => api.auth.forgotPassword(v.email).then(() => setSent(true)))}>
           <Field label="Email" type="email" autoComplete="email" {...field('email')} />
@@ -81,7 +82,7 @@ export function ForgotPasswordPage() {
           <Button type="submit" busy={busy} className="w-full">Send link</Button>
         </form>
       )}
-    </Page>
+    </AccountPage>
   );
 }
 
@@ -99,7 +100,7 @@ export function ResetPasswordPage() {
   const [done, setDone] = useState(false);
   const { field, submit, busy, formError } = useZodForm(z.object({ password: newPassword }), { password: '' });
   return (
-    <Page title="Choose a new password" footer={<TextLink to="/sign-in">Go to sign in</TextLink>}>
+    <AccountPage title="Choose a new password" footer={<TextLink to="/sign-in">Go to sign in</TextLink>}>
       {done ? <Notice>Your password was changed. Please sign in with the new one.</Notice> : !token ? <Notice kind="error">This link is not complete. Open it from the email again.</Notice> : (
         <form noValidate className="space-y-4" onSubmit={submit((v) => api.auth.resetPassword(token, v.password).then(() => setDone(true)))}>
           <Field label="New password" type="password" autoComplete="new-password" hint="At least 10 characters" {...field('password')} />
@@ -107,7 +108,7 @@ export function ResetPasswordPage() {
           <Button type="submit" busy={busy} className="w-full">Change password</Button>
         </form>
       )}
-    </Page>
+    </AccountPage>
   );
 }
 
@@ -124,10 +125,10 @@ export function VerifyEmailPage() {
     }
   }, [token, mutate]);
   return (
-    <Page title="Confirm your email" footer={<TextLink to="/">Continue</TextLink>}>
+    <AccountPage title="Confirm your email" footer={<TextLink to="/">Continue</TextLink>}>
       {!token ? <Notice kind="error">This link is not complete. Open it from the email again.</Notice>
         : verify.isSuccess ? <Notice>Your email address is confirmed.</Notice>
         : verify.error ? <ErrorNotice error={verify.error} /> : <Loading label="Checking the link" />}
-    </Page>
+    </AccountPage>
   );
 }

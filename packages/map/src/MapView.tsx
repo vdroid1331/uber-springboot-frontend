@@ -1,8 +1,7 @@
 import type { GeoPoint } from '@ride/api';
 import * as maplibregl from 'maplibre-gl';
-import worker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { canShowMaps, createMap, lngLat, reducedMotion } from './base';
 import { glider } from './glide';
 
 export type Marker = { kind: 'pickup' | 'destination' | 'car' | 'me'; point: GeoPoint };
@@ -16,39 +15,28 @@ export type MapProps = {
   onPick?: (point: GeoPoint) => void;
 };
 
-maplibregl.setWorkerUrl(worker);
-
-// Free OpenStreetMap maps from openfreemap.org. Another provider only needs another address.
-const STYLES = {
-  light: (import.meta.env.VITE_MAP_STYLE as string | undefined) ?? 'https://tiles.openfreemap.org/styles/liberty',
-  dark: (import.meta.env.VITE_MAP_STYLE_DARK as string | undefined) ?? 'https://tiles.openfreemap.org/styles/dark',
-};
 const LOOK: Record<Marker['kind'], [text: string, label: string]> = {
   pickup: ['A', 'Pickup'],
   destination: ['B', 'Destination'],
   car: ['🚗', 'Car'],
   me: ['●', 'You'],
 };
-const lngLat = (p: GeoPoint): [number, number] => [p.longitude, p.latitude];
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export default function MapView({ markers, path, center, onPick }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map>(null);
   const shown = useRef<Partial<Record<Marker['kind'], maplibregl.Marker>>>({});
   const [glide] = useState(glider);
-  const [works] = useState(() => !!document.createElement('canvas').getContext('webgl2'));
+  const [works] = useState(canShowMaps);
   const [ready, setReady] = useState(false);
   const pick = useEffectEvent((e: maplibregl.MapMouseEvent) => onPick?.({ latitude: e.lngLat.lat, longitude: e.lngLat.lng }));
   const moved = useRef(false); // once people move the map themselves, it stays where they want it
-  const start = useEffectEvent(() => lngLat(markers[0]?.point ?? center));
+  const start = useEffectEvent(() => markers[0]?.point ?? center);
 
   useEffect(() => {
     if (!box.current) return;
-    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-    const created = new maplibregl.Map({ container: box.current, style: dark ? STYLES.dark : STYLES.light, center: start(), zoom: 13 });
+    const created = createMap(box.current, start(), 13);
     map.current = created;
-    created.addControl(new maplibregl.NavigationControl({ showCompass: false }));
     created.on('click', (e) => pick(e));
     const byHand = (e: { originalEvent?: unknown }) => {
       if (e.originalEvent) moved.current = true;

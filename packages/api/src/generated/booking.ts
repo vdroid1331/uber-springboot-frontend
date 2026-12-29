@@ -16,6 +16,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/booking/pricing/{city}/{carType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["publishPrices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/booking": {
         parameters: {
             query?: never;
@@ -32,7 +48,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/booking/{id}/cancel": {
+    "/api/v1/booking/{id}/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reassign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/{id}/force-cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -42,6 +74,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -64,6 +112,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/booking/pricing/{city}/{carType}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewPrices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/booking/{id}": {
         parameters: {
             query?: never;
@@ -72,6 +136,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timeline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -128,6 +208,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/booking/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["prices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/pricing/{city}/{carType}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["priceHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["open"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/booking/current": {
         parameters: {
             query?: never;
@@ -136,6 +296,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cities"];
         put?: never;
         post?: never;
         delete?: never;
@@ -188,15 +364,54 @@ export interface components {
             /** Format: double */
             longitude: number;
         };
+        Prices: {
+            /** Format: int64 */
+            basePaise: number;
+            /** Format: int64 */
+            perKmPaise: number;
+            /** Format: int64 */
+            perMinutePaise: number;
+            /** Format: int64 */
+            minimumPaise: number;
+        };
+        PublishPrices: {
+            /** Format: int32 */
+            version: number;
+            prices: components["schemas"]["Prices"];
+            note: string;
+        };
+        PriceList: {
+            city: string;
+            /** @enum {string} */
+            carType: "HATCHBACK" | "SEDAN" | "COMPACT_SUV" | "SUV" | "XL";
+            /** Format: int32 */
+            version: number;
+            /** Format: int64 */
+            basePaise: number;
+            /** Format: int64 */
+            perKmPaise: number;
+            /** Format: int64 */
+            perMinutePaise: number;
+            /** Format: int64 */
+            minimumPaise: number;
+        };
         CreateBookingRequest: {
             /** Format: int64 */
             quoteId: number;
             /** @enum {string} */
             paymentMethod: "ONLINE" | "CASH";
         };
+        Reassign: {
+            note: string;
+        };
+        ForceCancel: {
+            /** @enum {string} */
+            reason: "CHANGED_PLANS" | "WAIT_TOO_LONG" | "WRONG_ADDRESS" | "RIDER_OTHER" | "RIDER_NO_SHOW" | "CAR_PROBLEM" | "UNSAFE" | "DRIVER_OTHER" | "SAFETY" | "TECHNICAL_PROBLEM" | "STAFF_OTHER";
+            note: string;
+        };
         CancelRequest: {
             /** @enum {string} */
-            reason: "CHANGED_PLANS" | "WAIT_TOO_LONG" | "WRONG_ADDRESS" | "RIDER_OTHER" | "RIDER_NO_SHOW" | "CAR_PROBLEM" | "UNSAFE" | "DRIVER_OTHER";
+            reason: "CHANGED_PLANS" | "WAIT_TOO_LONG" | "WRONG_ADDRESS" | "RIDER_OTHER" | "RIDER_NO_SHOW" | "CAR_PROBLEM" | "UNSAFE" | "DRIVER_OTHER" | "SAFETY" | "TECHNICAL_PROBLEM" | "STAFF_OTHER";
         };
         QuoteRequest: {
             startLocation: components["schemas"]["GeoPoint"];
@@ -231,11 +446,53 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
+        PreviewPrices: {
+            prices: components["schemas"]["Prices"];
+            /** Format: int64 */
+            meters: number;
+            /** Format: int64 */
+            seconds: number;
+        };
+        Preview: {
+            now: components["schemas"]["FareDetails"];
+            then: components["schemas"]["FareDetails"];
+        };
         PageOfBookingView: {
             items: components["schemas"]["BookingView"][];
             /** Format: int32 */
             page: number;
             more: boolean;
+        };
+        Offer: {
+            /** Format: int64 */
+            driverId: number;
+            /** Format: int32 */
+            attempt: number;
+            declined: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        Timeline: {
+            history: components["schemas"]["TimelineEntry"][];
+            offers: components["schemas"]["Offer"][];
+            /** @enum {string} */
+            cancelReason: "CHANGED_PLANS" | "WAIT_TOO_LONG" | "WRONG_ADDRESS" | "RIDER_OTHER" | "RIDER_NO_SHOW" | "CAR_PROBLEM" | "UNSAFE" | "DRIVER_OTHER" | "SAFETY" | "TECHNICAL_PROBLEM" | "STAFF_OTHER";
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            endedAt: string;
+            /** Format: int64 */
+            refundedPaise: number;
+        };
+        TimelineEntry: {
+            /** @enum {string} */
+            status: "REQUESTED" | "DRIVER_ASSIGNED" | "CAB_ARRIVED" | "IN_RIDE" | "COMPLETED" | "CANCELLED" | "NO_DRIVER_FOUND";
+            changedBy: string;
+            /** Format: int64 */
+            driverId: number;
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
         };
         Receipt: {
             /** Format: int64 */
@@ -258,7 +515,7 @@ export interface components {
             /** Format: int64 */
             refundedPaise: number;
             /** @enum {string} */
-            cancelReason: "CHANGED_PLANS" | "WAIT_TOO_LONG" | "WRONG_ADDRESS" | "RIDER_OTHER" | "RIDER_NO_SHOW" | "CAR_PROBLEM" | "UNSAFE" | "DRIVER_OTHER";
+            cancelReason: "CHANGED_PLANS" | "WAIT_TOO_LONG" | "WRONG_ADDRESS" | "RIDER_OTHER" | "RIDER_NO_SHOW" | "CAR_PROBLEM" | "UNSAFE" | "DRIVER_OTHER" | "SAFETY" | "TECHNICAL_PROBLEM" | "STAFF_OTHER";
             history: components["schemas"]["StatusChange"][];
         };
         StatusChange: {
@@ -285,6 +542,108 @@ export interface components {
             rider: components["schemas"]["Person"];
             driver: components["schemas"]["Person"];
             car: components["schemas"]["CarDetails"];
+        };
+        RideFilter: {
+            q: string;
+            /** @enum {string} */
+            status: "REQUESTED" | "DRIVER_ASSIGNED" | "CAB_ARRIVED" | "IN_RIDE" | "COMPLETED" | "CANCELLED" | "NO_DRIVER_FOUND";
+            /** @enum {string} */
+            paymentStatus: "PENDING" | "PAID" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
+            city: string;
+            /** Format: int64 */
+            riderId: number;
+            /** Format: int64 */
+            driverId: number;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+        };
+        TableRequest: {
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            sort: string;
+        };
+        PageOfRideRow: {
+            items: components["schemas"]["RideRow"][];
+            /** Format: int32 */
+            page: number;
+            more: boolean;
+        };
+        RideRow: {
+            /** Format: int64 */
+            bookingId: number;
+            /** @enum {string} */
+            status: "REQUESTED" | "DRIVER_ASSIGNED" | "CAB_ARRIVED" | "IN_RIDE" | "COMPLETED" | "CANCELLED" | "NO_DRIVER_FOUND";
+            /** Format: int64 */
+            riderId: number;
+            /** Format: int64 */
+            driverId: number;
+            city: string;
+            /** @enum {string} */
+            carType: "HATCHBACK" | "SEDAN" | "COMPACT_SUV" | "SUV" | "XL";
+            startAddress: string;
+            endAddress: string;
+            /** Format: int64 */
+            farePaise: number;
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "CASH";
+            /** @enum {string} */
+            paymentStatus: "PENDING" | "PAID" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            endTime: string;
+        };
+        PriceVersion: {
+            /** Format: int32 */
+            version: number;
+            /** Format: int64 */
+            basePaise: number;
+            /** Format: int64 */
+            perKmPaise: number;
+            /** Format: int64 */
+            perMinutePaise: number;
+            /** Format: int64 */
+            minimumPaise: number;
+            /** Format: int64 */
+            changedBy: number;
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OpenRide: {
+            /** Format: int64 */
+            bookingId: number;
+            /** @enum {string} */
+            status: "REQUESTED" | "DRIVER_ASSIGNED" | "CAB_ARRIVED" | "IN_RIDE" | "COMPLETED" | "CANCELLED" | "NO_DRIVER_FOUND";
+            /** Format: int64 */
+            riderId: number;
+            /** Format: int64 */
+            driverId: number;
+            /** Format: double */
+            startLatitude: number;
+            /** Format: double */
+            startLongitude: number;
+            /** Format: double */
+            endLatitude: number;
+            /** Format: double */
+            endLongitude: number;
+            startAddress: string;
+            endAddress: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        City: {
+            name: string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            radiusKm: number;
         };
     };
     responses: never;
@@ -317,6 +676,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    publishPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                city: string;
+                carType: "HATCHBACK" | "SEDAN" | "COMPACT_SUV" | "SUV" | "XL";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishPrices"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriceList"];
                 };
             };
         };
@@ -368,7 +754,59 @@ export interface operations {
             };
         };
     };
+    reassign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reassign"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
     cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForceCancel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -418,6 +856,33 @@ export interface operations {
             };
         };
     };
+    previewPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                city: string;
+                carType: "HATCHBACK" | "SEDAN" | "COMPACT_SUV" | "SUV" | "XL";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewPrices"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Preview"];
+                };
+            };
+        };
+    };
     get: {
         parameters: {
             query?: never;
@@ -436,6 +901,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    timeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Timeline"];
                 };
             };
         };
@@ -508,6 +995,115 @@ export interface operations {
             };
         };
     };
+    search: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["RideFilter"];
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageOfRideRow"];
+                };
+            };
+        };
+    };
+    prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriceList"][];
+                };
+            };
+        };
+    };
+    priceHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                city: string;
+                carType: "HATCHBACK" | "SEDAN" | "COMPACT_SUV" | "SUV" | "XL";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriceVersion"][];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OpenRide"][];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["RideFilter"];
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     current: {
         parameters: {
             query?: never;
@@ -524,6 +1120,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    cities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["City"][];
                 };
             };
         };

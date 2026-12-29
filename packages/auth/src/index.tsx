@@ -3,7 +3,8 @@ import { ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage, VerifyEm
 import { GuestOnly } from './session';
 
 export { AccountSettings } from './AccountSettings';
-export { createSession, RequireAuth, useAccount } from './session';
+export { AccountPage, ForgotPasswordPage, ResetPasswordPage } from './pages';
+export { createSession, GuestOnly, RequireAuth, useAccount, useEnter } from './session';
 
 /** The pages that work without signing in. */
 export const accountRoutes = (text: AppText) => (
