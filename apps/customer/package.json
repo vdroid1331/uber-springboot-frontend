@@ -15,6 +15,7 @@
     "@ride/map": "workspace:*",
     "@ride/realtime": "workspace:*",
     "@ride/rides": "workspace:*",
+    "@ride/support": "workspace:*",
     "@ride/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "react": "catalog:",

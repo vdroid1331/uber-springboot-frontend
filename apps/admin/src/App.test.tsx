@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 let permissions: string[];
 let signedIn: boolean;
 let confirmed: boolean;
+let ticket: { id: number; staffId: number | null; status: string; createdAt: string; [key: string]: unknown };
 let calls: { method: string; path: string; body: unknown }[];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -15,6 +16,7 @@ beforeEach(() => {
   permissions = [];
   signedIn = true;
   confirmed = false;
+  ticket = { id: 4, conversationId: 2, userId: 7, app: 'RIDER', bookingId: 5, category: 'LOST_ITEM', summary: 'Lost bag', urgent: false, status: 'OPEN', staffId: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z' };
   calls = [];
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
@@ -29,6 +31,10 @@ beforeEach(() => {
     if (path.startsWith('/riders?')) return json({ items: [rider], page: 0, more: true });
     if (path.startsWith('/payments/refunds?')) return json({ items: [refund], page: 0, more: false });
     if (path === '/payments/refunds/3/approve') return confirmed ? json({}) : json({ detail: 'Enter a new code first.', code: 'SECOND_FACTOR_NEEDED' }, 403);
+    if (path === '/support/staff/tickets/4') return json({ ticket, chatStatus: ticket.status === 'TAKEN' ? 'WITH_STAFF' : 'WAITING', chatWith: ticket.staffId, messages: [{ id: 1, sender: 'USER', body: 'My bag is in the car', staffId: null, createdAt: ticket.createdAt }], otherTickets: [], suggestions: true });
+    if (path.startsWith('/support/staff/tickets/4/take')) { ticket = { ...ticket, status: 'TAKEN', staffId: 1 }; return json(ticket); }
+    if (path === '/support/staff/tickets/4/suggestion') return json({ summary: 'Lost a bag', reply: 'We are asking the driver.' });
+    if (path === '/support/staff/tickets/4/messages') return json({}, 201);
     return json({}, 404);
   });
 });
@@ -98,4 +104,19 @@ test('without the code nothing is sent again', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
   expect(await screen.findByText('Enter a new code first.')).toBeDefined();
   expect(asked('POST', '/payments/refunds/3/approve')).toBe(1);
+});
+
+test('a draft by the AI is only sent after staff took the ticket and pressed Send', async () => {
+  permissions = ['support:handle'];
+  await open('/support/4');
+  expect(await screen.findByText('My bag is in the car')).toBeDefined();
+  expect(screen.queryByLabelText('Your answer')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Take this ticket' }));
+  expect(await screen.findByLabelText('Your answer')).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Summarise and draft an answer' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Use as a draft' }));
+  expect(asked('POST', '/support/staff/tickets/4/messages')).toBe(0);
+  fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'We are asking the driver now.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await waitFor(() => expect(calls.find((c) => c.path === '/support/staff/tickets/4/messages')?.body).toEqual({ text: 'We are asking the driver now.' }));
 });

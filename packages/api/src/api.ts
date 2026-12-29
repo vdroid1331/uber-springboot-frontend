@@ -1,12 +1,13 @@
 import { request, appPath } from './client';
 import type {
   Account, CancelReason, DocumentType, Driver, DriverDocument, Earnings, EarningsDay, GeoPoint, MockOutcome, Order, Page, Payment, PaymentMethod,
-  Place, Quote, QuoteRequest, Receipt, ReceivedReview, Review, Ride, RidePeople, RideStatus, Rider, RoutePath, SaveDriver, SavedPlace, Session, SignInStep, Signup,
+  HelpAnswer, Place, Quote, QuoteRequest, Receipt, ReceivedReview, Review, Ride, RidePeople, RideStatus, Rider, RoutePath, SaveDriver, SavedPlace, Session, SignInStep, Signup, SupportChat,
 } from './types';
 
 const AUTH = '/api/v1/auth';
 const RIDES = '/api/v1/booking';
 const PAYMENTS = '/api/v1/payments';
+const SUPPORT = '/api/v1/support';
 const MAP = '/api/location/map';
 const get = <T>(path: string) => request<T>('GET', path);
 const post = <T = void>(path: string, body?: unknown, headers?: Record<string, string>) => request<T>('POST', path, body, headers);
@@ -87,6 +88,13 @@ export const api = {
     isOnline: () => get<{ online: boolean }>('/api/location/drivers/me/online'),
     goOnline: (position: GeoPoint) => put('/api/location/drivers/me/online', position),
     goOffline: () => remove('/api/location/drivers/me/online'),
+  },
+  support: {
+    articles: () => get<HelpAnswer[]>(`${SUPPORT}/articles`),
+    chat: () => get<SupportChat>(`${SUPPORT}/chat`),
+    /** The answer arrives as a live message. */
+    send: (text: string) => post(`${SUPPORT}/chat/messages`, { text }),
+    talkToAPerson: () => post(`${SUPPORT}/chat/staff`),
   },
   map: {
     search: (text: string, near: GeoPoint | null) => get<Place[]>(`${MAP}/places?q=${encodeURIComponent(text)}${near ? `&${at(near)}` : ''}`),

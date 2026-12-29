@@ -4,6 +4,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { CodePrompt } from './CodePrompt';
 import { Frame } from './Frame';
+import { ArticlesPage } from './pages/ArticlesPage';
 import { AuditPage } from './pages/AuditPage';
 import { DriverPage, DriversPage } from './pages/Drivers';
 import { LivePage } from './pages/LivePage';
@@ -14,6 +15,7 @@ import { ReviewsPage } from './pages/ReviewsPage';
 import { RiderPage, RidersPage } from './pages/Riders';
 import { RidePage, RidesPage } from './pages/Rides';
 import { StaffPage } from './pages/StaffPage';
+import { SupportPage, TicketPage } from './pages/Support';
 import { SystemPage } from './pages/SystemPage';
 import { SignInPage } from './SignInPage';
 import { SCREENS } from './screens';
@@ -40,6 +42,9 @@ export function App() {
           <Route path="/drivers" element={<Needs permission="driver:view"><DriversPage /></Needs>} />
           <Route path="/drivers/:id" element={<Needs permission="driver:view"><DriverPage /></Needs>} />
           <Route path="/pricing" element={<Needs permission="pricing:manage"><PricingPage /></Needs>} />
+          <Route path="/support" element={<Needs permission="support:handle"><SupportPage /></Needs>} />
+          <Route path="/support/:id" element={<Needs permission="support:handle"><TicketPage /></Needs>} />
+          <Route path="/articles" element={<Needs permission="support:handle"><ArticlesPage /></Needs>} />
           <Route path="/reviews" element={<Needs permission="review:moderate"><ReviewsPage /></Needs>} />
           <Route path="/payments" element={<Needs permission="payment:view"><PaymentsPage /></Needs>} />
           <Route path="/payments/:id" element={<Needs permission="payment:view"><PaymentPage /></Needs>} />

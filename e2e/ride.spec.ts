@@ -201,6 +201,27 @@ test('a rider books, a driver accepts, both follow the ride to the end without a
     await expect(admin.getByRole('heading', { name: 'Rides by the day they were requested' })).toBeVisible();
   });
 
+  await test.step('the rider asks for a person, who answers in the same chat', async () => {
+    await rider.getByRole('link', { name: /City Museum/ }).click();
+    await rider.getByRole('link', { name: 'Get help with this ride' }).click();
+    await expect(rider.getByLabel('Your message')).toHaveValue(/^About ride \d+: $/);
+    await rider.getByRole('button', { name: 'Talk to a person' }).click();
+    await rider.getByLabel('Your message').fill(`I left a blue bag in the car ${run}`);
+    await rider.getByLabel('Your message').press('Enter');
+    await expect(rider.getByText(`I left a blue bag in the car ${run}`)).toBeVisible();
+    await admin.goto(`${ADMIN}/support?sort=-createdAt`);
+    await admin.getByRole('row').nth(1).getByRole('link', { name: /^Ticket/ }).click();
+    await expect(admin.getByText(`I left a blue bag in the car ${run}`)).toBeVisible();
+    await admin.getByRole('button', { name: 'Take this ticket' }).click();
+    await admin.getByLabel('Your answer').fill('The driver has your bag.');
+    await admin.getByRole('button', { name: 'Send' }).click();
+    await expect(rider.getByText('The driver has your bag.')).toBeVisible();
+    await admin.getByRole('button', { name: 'Resolve' }).click();
+    await admin.getByLabel('What was done?').fill('Bag found');
+    await admin.getByRole('dialog').getByRole('button', { name: 'Resolve' }).click();
+    await expect(admin.getByRole('heading', { name: 'Resolved' })).toBeVisible();
+  });
+
   for (const page of [rider, driver]) expect(await page.evaluate(() => 'stillTheSamePage' in window)).toBe(true);
   expect(errors).toEqual([]);
 });

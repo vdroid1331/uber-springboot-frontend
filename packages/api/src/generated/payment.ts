@@ -16,6 +16,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/bookings/{bookingId}/refund-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/refunds/{id}/reject": {
         parameters: {
             query?: never;
@@ -73,7 +89,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["requestRefund"];
+        post: operations["requestRefund_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -260,6 +276,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RefundForRider: {
+            /** Format: int64 */
+            riderId: number;
+            /** Format: int64 */
+            amountPaise?: number;
+            reason: string;
+        };
         RefundView: {
             /** Format: int64 */
             id: number;
@@ -390,6 +413,8 @@ export interface components {
             status: "REQUESTED" | "APPROVED" | "DONE" | "REJECTED";
             /** Format: int64 */
             requestedBy: number;
+            /** @enum {string} */
+            source: "STAFF" | "RIDER";
             /** Format: int64 */
             decidedBy: number;
             providerRefundId: string;
@@ -500,6 +525,32 @@ export interface operations {
             };
         };
     };
+    requestRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundForRider"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundView"];
+                };
+            };
+        };
+    };
     reject: {
         parameters: {
             query?: never;
@@ -568,7 +619,7 @@ export interface operations {
             };
         };
     };
-    requestRefund: {
+    requestRefund_1: {
         parameters: {
             query?: never;
             header: {

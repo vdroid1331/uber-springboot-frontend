@@ -49,5 +49,5 @@ export function RidePage({ children }: { children: (ride: Ride) => ReactNode }) 
   if (!Number.isSafeInteger(id) || (ride.error instanceof ApiError && ride.error.status === 404)) {
     return <Empty title="This ride was not found"><Link to="/rides" className="text-accent underline">See your rides</Link></Empty>;
   }
-  return <Load query={ride}>{(loaded) => <div key={id} className="space-y-4">{children(loaded)}</div>}</Load>;
+  return <Load query={ride}>{(loaded) => <div key={id} className="space-y-4">{children(loaded)}<p><Link to={`/help?ride=${id}`} className="font-medium text-accent underline underline-offset-4">Get help with this ride</Link></p></div>}</Load>;
 }

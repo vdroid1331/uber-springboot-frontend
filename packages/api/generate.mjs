@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import openapi, { astToString } from 'openapi-typescript';
 
-const services = { auth: 7475, entity: 7476, booking: 8001, payment: 7478, location: 7777, review: 7474, admin: 7479 };
+const services = { auth: 7475, entity: 7476, booking: 8001, payment: 7478, location: 7777, review: 7474, admin: 7479, support: 7480 };
 
 mkdirSync('src/generated', { recursive: true });
 for (const [name, port] of Object.entries(services)) {

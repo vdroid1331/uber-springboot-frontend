@@ -3,6 +3,7 @@
 @source '../../auth/src';
 @source '../../map/src';
 @source '../../rides/src';
+@source '../../support/src';
 
 @theme {
   --color-surface: light-dark(#f6f7f5, #10140f);

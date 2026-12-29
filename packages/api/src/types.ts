@@ -5,6 +5,7 @@ import type { components as Entity } from './generated/entity';
 import type { components as Location } from './generated/location';
 import type { components as Payments } from './generated/payment';
 import type { components as Reviews } from './generated/review';
+import type { components as Support } from './generated/support';
 
 /** The API description does not say which fields can be empty, so it is written down here. A renamed field fails the type check. */
 type Empty<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
@@ -18,6 +19,7 @@ type E = Entity['schemas'];
 type L = Location['schemas'];
 type P = Payments['schemas'];
 type R = Reviews['schemas'];
+type H = Support['schemas'];
 
 export type GeoPoint = L['GeoPoint'];
 export type Page<T> = { items: T[]; page: number; more: boolean };
@@ -64,7 +66,17 @@ export type RoutePath = L['RoutePath'];
 export type Review = Empty<R['ReviewView'], 'content'>;
 export type ReceivedReview = Empty<R['ReceivedReview'], 'content'>;
 
+export type ChatSender = H['MessageView']['sender'];
+/** Without an ID before the first message. */
+export type SupportChat = Omit<Empty<H['ChatView'], 'conversationId'>, 'tickets'> & { tickets: Empty<H['TicketView'], 'bookingId'>[] };
+export type HelpAnswer = H['Answer'];
+
 /** For staff. */
+export type Ticket = Empty<H['Ticket'], 'bookingId' | 'staffId'>;
+export type TicketDetails = Omit<Empty<H['TicketDetails'], 'chatWith'>, 'ticket' | 'otherTickets' | 'messages'> & { ticket: Ticket; otherTickets: Ticket[]; messages: Empty<H['ChatMessage'], 'staffId'>[] };
+export type Suggestion = H['Suggestion'];
+export type HelpArticle = Empty<H['Article'], 'changedBy'>;
+export type SaveArticle = H['ArticleRequest'];
 export type City = B['City'];
 export type RideRow = Empty<B['RideRow'], 'driverId' | 'city' | 'carType' | 'startAddress' | 'endAddress' | 'farePaise' | 'paymentMethod' | 'paymentStatus' | 'endTime'>;
 export type OpenRide = Empty<B['OpenRide'], 'driverId' | 'startAddress' | 'endAddress'>;
@@ -97,6 +109,8 @@ export type Roles = A['RolesView'];
 export type RideStatusMessage = { bookingId: number; status: RideStatus; driverId: number | null; revision: number };
 export type DriverLocationMessage = { bookingId: number; position: GeoPoint; at: string; arrivesAt: string | null };
 export type PaymentStatusMessage = { bookingId: number; status: PaymentStatus; amountPaise: number; refundedPaise: number };
+/** Without a {@link messageId} while the assistant is still writing. The body then has everything so far. */
+export type SupportChatMessage = { conversationId: number; status: SupportChat['status']; messageId: number | null; sender: ChatSender; body: string; at: string };
 export type RideOfferMessage = {
   bookingId: number;
   open: boolean;

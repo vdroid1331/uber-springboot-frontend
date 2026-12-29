@@ -1,12 +1,12 @@
 import { accountRoutes, createSession, RequireAuth } from '@ride/auth';
 import { RealtimeProvider, useRealtime, useTopic } from '@ride/realtime';
 import { HistoryPage, useRideUpdates } from '@ride/rides';
+import { HelpPage } from '@ride/support';
 import { Shell } from '@ride/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { AccountPage } from './AccountPage';
 import { BookPage } from './BookPage';
-import { HelpPage } from './HelpPage';
 import { CustomerRidePage } from './RidePage';
 
 const Session = createSession('rider');
@@ -17,7 +17,7 @@ export function App() {
     <Session>
       <Routes>
         {accountRoutes({ role: 'rider', tagline: 'Book a ride and follow your driver live.' })}
-        <Route element={<RequireAuth><RealtimeProvider topics={['ride-status', 'driver-location', 'payment-status']}><Layout /></RealtimeProvider></RequireAuth>}>
+        <Route element={<RequireAuth><RealtimeProvider topics={['ride-status', 'driver-location', 'payment-status', 'support-chat']}><Layout /></RealtimeProvider></RequireAuth>}>
           <Route path="/" element={<BookPage />} />
           <Route path="/rides" element={<HistoryPage title="Your rides" empty="You have not taken a ride yet" />} />
           <Route path="/rides/:id" element={<CustomerRidePage />} />

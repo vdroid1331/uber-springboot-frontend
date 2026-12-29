@@ -1,4 +1,4 @@
-import { api, appPath, type DriverLocationMessage, type GeoPoint, type PaymentStatusMessage, type RideOfferMessage, type RideStatusMessage } from '@ride/api';
+import { api, appPath, type DriverLocationMessage, type GeoPoint, type PaymentStatusMessage, type RideOfferMessage, type RideStatusMessage, type SupportChatMessage } from '@ride/api';
 import { Client, ReconnectionTimeMode } from '@stomp/stompjs';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
@@ -8,6 +8,7 @@ type Topics = {
   'ride-offers': RideOfferMessage;
   'driver-location': DriverLocationMessage;
   'payment-status': PaymentStatusMessage;
+  'support-chat': SupportChatMessage;
 };
 type Outgoing = { position: GeoPoint; rideResponse: { bookingId: number; response: boolean } };
 type Handler = (message: never) => void;

@@ -4,9 +4,9 @@ The rider, driver and admin apps of a ride-hailing service, called Tripwing here
 
 | Folder | App | Address | Path at the gateway |
 |---|---|---|---|
-| `apps/customer` | Riders: book, follow the ride live, pay, rate | http://localhost:5173 | `/rider` |
-| `apps/driver` | Drivers: get approved, go online, accept, drive, see earnings | http://localhost:5174 | `/driver` |
-| `apps/admin` | Staff: overview, live map, rides, people, prices, refunds, roles, audit log, system | http://localhost:5175 | `/admin` |
+| `apps/customer` | Riders: book, follow the ride live, pay, rate, get help | http://localhost:5173 | `/rider` |
+| `apps/driver` | Drivers: get approved, go online, accept, drive, see earnings, get help | http://localhost:5174 | `/driver` |
+| `apps/admin` | Staff: overview, live map, rides, people, prices, refunds, support, roles, audit log, system | http://localhost:5175 | `/admin` |
 
 | Shared package | What it has |
 |---|---|
@@ -15,6 +15,7 @@ The rider, driver and admin apps of a ride-hailing service, called Tripwing here
 | `packages/auth` | Sign up, sign in, password reset, verification, devices, and the guard for signed-in pages |
 | `packages/map` | The map of a ride, where cars glide from one position to the next, the map of all rides for staff, and the position of the device |
 | `packages/rides` | What riders and drivers both need: history, receipt, rating, reviews about them, cancelling |
+| `packages/support` | The help page with the support chat, for riders and drivers, and the message list that staff use too |
 | `packages/ui` | Theme (light and dark), form fields, loading, empty and error states, names and formats |
 
 Built with React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query and Table, Recharts, React Hook Form, Zod and MapLibre.
@@ -40,6 +41,7 @@ The backend creates the first staff account from `ADMIN_EMAIL` and `ADMIN_PASSWO
 - The menu shows only what the person may see. The services check every permission again.
 - Search, sorting and pages are done by the server and kept in the address, so a list can be bookmarked or sent to a colleague.
 - Refunds, role changes and downloads ask for a new authenticator code if the last one is more than 10 minutes old, and then go on by themselves.
+- Support is a queue of tickets. After taking one, staff write in the person's chat. An AI can summarise it and draft an answer, which is only sent when staff send it.
 - Phone and document numbers are masked. Showing one needs a reason, which goes into the audit log.
 
 ## Full ride in three browsers
@@ -49,7 +51,7 @@ pnpm exec playwright install chromium   # once
 pnpm e2e
 ```
 
-A staff member connects an authenticator app and approves a new driver. A rider books, and both follow the ride to the payment and ratings without loading the page again. Then staff refund part of it and find every step in the audit log. It needs the running backend, and this folder inside the platform repo, because a script there makes the staff account. Set `TEST_STAFF` to use another command.
+A staff member connects an authenticator app and approves a new driver. A rider books, and both follow the ride to the payment and ratings without loading the page again. Then staff refund part of it and find every step in the audit log, and answer the rider in the support chat. It needs the running backend, and this folder inside the platform repo, because a script there makes the staff account. Set `TEST_STAFF` to use another command.
 
 ## When the API changes
 

@@ -12,7 +12,7 @@ export function RefundsPage() {
     { id: 'ride', header: 'Ride', cell: (r) => <RideLink id={r.bookingId} /> },
     { id: 'amountPaise', header: 'Amount', sortable: true, number: true, cell: (r) => money(r.amountPaise) },
     { id: 'reason', header: 'Reason', cell: (r) => <span className="block max-w-80 min-w-40 break-words whitespace-normal">{r.reason}</span> },
-    { id: 'people', header: 'Asked and decided by', cell: (r) => `Staff ${r.requestedBy}${r.decidedBy ? `, staff ${r.decidedBy}` : ''}` },
+    { id: 'people', header: 'Asked and decided by', cell: (r) => `${r.source === 'RIDER' ? 'Rider' : 'Staff'} ${r.requestedBy}${r.source === 'RIDER' ? ' in the chat' : ''}${r.decidedBy ? `, staff ${r.decidedBy}` : ''}` },
     { id: 'status', header: 'Status', cell: (r) => <Badge tone={r.status === 'DONE' ? 'good' : r.status === 'REJECTED' ? 'quiet' : 'open'}>{REFUND[r.status]}</Badge> },
     { id: 'actions', header: 'Decision', cell: (r) => r.status === 'REQUESTED' && (
       <div className="flex gap-3">

@@ -1,13 +1,14 @@
 import { appPath, download, request } from './client';
 import type {
-  AuditEntry, CancelReason, CarType, City, DeadLetter, DocumentType, Driver, DriverDocument, DriverRow, FlagView, LedgerSummary, LiveDriver, OpenRide, Overview, Page,
+  AuditEntry, CancelReason, CarType, City, DeadLetter, DocumentType, Driver, DriverDocument, DriverRow, FlagView, HelpArticle, LedgerSummary, LiveDriver, OpenRide, Overview, Page,
   PaymentDetails, PaymentRow, PersonalDetails, PriceList, PricePreview, Prices, PriceVersion, RefundRow, ReviewRow, Ride, Rider, RideRow, RiderRow, Role, Roles, ServiceView,
-  StaffMember, Timeline,
+  SaveArticle, StaffMember, Suggestion, Ticket, TicketDetails, Timeline,
 } from './types';
 
 const AUTH = '/api/v1/auth';
 const RIDES = '/api/v1/booking';
 const PAYMENTS = '/api/v1/payments';
+const SUPPORT = '/api/v1/support/staff';
 const ADMIN = '/api/v1/admin';
 const get = <T>(path: string) => request<T>('GET', path);
 const post = <T = void>(path: string, body?: unknown, headers?: Record<string, string>) => request<T>('POST', path, body, headers);
@@ -74,6 +75,16 @@ export const staffApi = {
     setSuspended: (id: number, suspended: boolean, reason: string) => put<StaffMember>(`${AUTH}/staff/${id}/status`, { suspended, reason }),
     roles: () => get<Roles>(`${AUTH}/roles`),
     setPermissions: (role: string, permissions: string[]) => put<Role>(`${AUTH}/roles/${role}`, { permissions }),
+  },
+  support: {
+    tickets: table<Ticket>(`${SUPPORT}/tickets`),
+    ticket: (id: number) => get<TicketDetails>(`${SUPPORT}/tickets/${id}`),
+    take: (id: number, fromSomeoneElse: boolean) => post<Ticket>(`${SUPPORT}/tickets/${id}/take?fromSomeoneElse=${fromSomeoneElse}`),
+    reply: (id: number, text: string) => post(`${SUPPORT}/tickets/${id}/messages`, { text }),
+    resolve: (id: number, note: string) => post<Ticket>(`${SUPPORT}/tickets/${id}/resolve`, { note }),
+    suggestion: (id: number) => post<Suggestion>(`${SUPPORT}/tickets/${id}/suggestion`),
+    articles: table<HelpArticle>(`${SUPPORT}/articles`),
+    saveArticle: (id: number | null, article: SaveArticle) => (id === null ? post<HelpArticle>(`${SUPPORT}/articles`, article) : put<HelpArticle>(`${SUPPORT}/articles/${id}`, article)),
   },
   audit: table<AuditEntry>(`${ADMIN}/audit`, `${ADMIN}/audit/export`),
   system: {

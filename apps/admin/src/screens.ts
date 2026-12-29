@@ -8,6 +8,8 @@ export const SCREENS = [
   { to: '/riders', label: 'Riders', permission: 'rider:view' },
   { to: '/drivers', label: 'Drivers', permission: 'driver:view' },
   { to: '/pricing', label: 'Pricing', permission: 'pricing:manage' },
+  { to: '/support', label: 'Support', permission: 'support:handle' },
+  { to: '/articles', label: 'Help articles', permission: 'support:handle' },
   { to: '/reviews', label: 'Reviews', permission: 'review:moderate' },
   { to: '/payments', label: 'Payments', permission: 'payment:view' },
   { to: '/refunds', label: 'Refunds', permission: 'refund:approve' },

@@ -1,4 +1,4 @@
-import type { RideOfferMessage, RideStatusMessage } from '@ride/api';
+import type { RideOfferMessage, RideStatusMessage, SupportChatMessage } from '@ride/api';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -22,15 +22,16 @@ vi.mock('@ride/realtime', async () => {
   };
 });
 
-const say = (topic: string, message: Partial<RideOfferMessage> | Partial<RideStatusMessage>) => act(() => live.handlers[topic]?.forEach((handle) => handle(message)));
+const say = (topic: string, message: Partial<RideOfferMessage> | Partial<RideStatusMessage> | Partial<SupportChatMessage>) => act(() => live.handlers[topic]?.forEach((handle) => handle(message)));
 const point = { latitude: 28.6, longitude: 77.2 };
 const offer = (seconds: number) => ({ bookingId: 5, open: true, pickup: point, destination: point, farePaise: 36600, expiresAt: new Date(Date.now() + seconds * 1000).toISOString() });
+let answers: Record<string, unknown>;
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 beforeEach(() => {
   live.send.mockClear();
   sessionStorage.clear();
-  const answers: Record<string, unknown> = {
+  answers = {
     'v1/auth/me': { id: 2, email: 'd@example.com', phoneNumber: '+919876543210', roles: ['DRIVER'], permissions: [] },
     'v1/drivers/me': { id: 2, name: 'Ravi', approvalStatus: 'APPROVED', rating: null, car: null, licenseNumber: null, approvalNote: null },
     'location/drivers/me/online': { online: false },
@@ -62,4 +63,26 @@ test('an offer goes away without a message when it was not answered in time', as
   expect(screen.getByRole('button', { name: 'Accept' })).toBeDefined();
   await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull(), 3000);
   expect(screen.queryByText(/Another driver/)).toBeNull();
+});
+
+test('the help chat says that an AI answers, shows its answer while it is written, and ignores the chat of the other app', async () => {
+  const question = { id: 1, sender: 'USER', body: 'How do I get paid?', createdAt: '2026-12-01T10:00:00Z' };
+  answers['v1/support/articles'] = [{ title: 'What is a commission?', body: 'A part of each fare.' }];
+  answers['v1/support/chat'] = { conversationId: 9, status: 'ASSISTANT', assistant: true, answering: true, messages: [question], tickets: [] };
+  await open();
+  fireEvent.click(screen.getByRole('link', { name: 'Help' }));
+  expect(await screen.findByText(/An AI assistant answers first and can be wrong/)).toBeDefined();
+  expect(await screen.findByText('A part of each fare.')).toBeDefined();
+  expect(screen.getByText('Looking into it')).toBeDefined();
+  const event = { conversationId: 9, status: 'ASSISTANT', sender: 'ASSISTANT', at: '2026-12-01T10:00:05Z' } as const;
+  say('support-chat', { ...event, conversationId: 8, messageId: null, body: 'For a rider' });
+  expect(screen.queryByText('For a rider')).toBeNull();
+  say('support-chat', { ...event, messageId: null, body: 'Every week' });
+  expect(screen.getByText('Every week')).toBeDefined();
+  const body = 'Every week. <a href="https://evil.example">Click</a>';
+  answers['v1/support/chat'] = { conversationId: 9, status: 'ASSISTANT', assistant: true, answering: false, messages: [question, { id: 2, sender: 'ASSISTANT', body, createdAt: event.at }], tickets: [] };
+  say('support-chat', { ...event, messageId: 2, body });
+  expect(screen.getAllByText(body)).toHaveLength(1);
+  expect(screen.queryByText('Every week')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Click' })).toBeNull();
 });

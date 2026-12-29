@@ -128,6 +128,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/support/{app}/{userId}/rides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rides"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/support/{app}/{userId}/rides/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ride"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/booking/{id}": {
         parameters: {
             query?: never;
@@ -456,6 +488,47 @@ export interface components {
         Preview: {
             now: components["schemas"]["FareDetails"];
             then: components["schemas"]["FareDetails"];
+        };
+        Fare: {
+            /** Format: int64 */
+            meters: number;
+            /** Format: int64 */
+            seconds: number;
+            /** Format: int64 */
+            basePaise: number;
+            /** Format: int64 */
+            distancePaise: number;
+            /** Format: int64 */
+            timePaise: number;
+            /** Format: int64 */
+            adjustmentPaise: number;
+        };
+        RideForSupport: {
+            /** Format: int64 */
+            bookingId: number;
+            /** @enum {string} */
+            status: "REQUESTED" | "DRIVER_ASSIGNED" | "CAB_ARRIVED" | "IN_RIDE" | "COMPLETED" | "CANCELLED" | "NO_DRIVER_FOUND";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            endedAt: string;
+            /** @enum {string} */
+            carType: "HATCHBACK" | "SEDAN" | "COMPACT_SUV" | "SUV" | "XL";
+            city: string;
+            /** Format: int64 */
+            farePaise: number;
+            fare: components["schemas"]["Fare"];
+            /** Format: int64 */
+            cancellationFeePaise: number;
+            cancelReason: string;
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "CASH";
+            /** @enum {string} */
+            paymentStatus: "PENDING" | "PAID" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
+            /** Format: int64 */
+            refundedPaise: number;
         };
         PageOfBookingView: {
             items: components["schemas"]["BookingView"][];
@@ -879,6 +952,55 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Preview"];
+                };
+            };
+        };
+    };
+    rides: {
+        parameters: {
+            query?: {
+                count?: number;
+            };
+            header?: never;
+            path: {
+                app: "RIDER" | "DRIVER" | "ADMIN";
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RideForSupport"][];
+                };
+            };
+        };
+    };
+    ride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: "RIDER" | "DRIVER" | "ADMIN";
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RideForSupport"];
                 };
             };
         };
