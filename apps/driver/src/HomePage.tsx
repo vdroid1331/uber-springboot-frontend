@@ -6,6 +6,7 @@ import { Card, Load, Notice, Spinner, Title } from '@ride/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Link, Navigate } from 'react-router';
+import { areasOf, Busy, useDemand } from './Demand';
 import { useDuty } from './duty';
 import { Onboarding } from './Onboarding';
 import { useDriver } from './profile';
@@ -23,6 +24,8 @@ export function HomePage() {
 function GoOnline() {
   const { online = false, changing, setOnline, position, error } = useDuty();
   const markers = useMemo<Marker[]>(() => (position ? [{ kind: 'me', point: position }] : []), [position]);
+  const demand = useDemand(online);
+  const areas = useMemo(() => areasOf(demand.data ?? []), [demand.data]);
   return (
     <>
       <Title>{online ? t('You are online') : t('You are offline')}</Title>
@@ -37,7 +40,8 @@ function GoOnline() {
       {error && <Notice kind="error">{error.message}</Notice>}
       {online && <Queue />}
       {online && <Notice>{t('Keep this page open and the screen on. In the background the browser stops sending your location.')}</Notice>}
-      {online && <Map markers={markers} center={position ?? DEFAULT_CENTER} />}
+      {online && <Map markers={markers} areas={areas} center={position ?? DEFAULT_CENTER} />}
+      {online && demand.data && <Busy cells={demand.data} position={position} />}
       <Accepted />
     </>
   );

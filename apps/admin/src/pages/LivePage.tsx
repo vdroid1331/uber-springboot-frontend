@@ -1,5 +1,5 @@
 import { staffApi, type City, type DemandCell, type GeoPoint, type LiveDriver, type OpenRide, type RideStatus } from '@ride/api';
-import { DEFAULT_CENTER, FleetMap, type Area, type Dot } from '@ride/map';
+import { DEFAULT_CENTER, FleetMap, square, type Area, type Dot } from '@ride/map';
 import { CAR_NAMES, Empty, ErrorNotice, Field, formatTime, isOpen, Load, RIDE_STATUS, Title } from '@ride/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -41,11 +41,11 @@ function busiest(items: Item[], cities: City[]): City | undefined {
 }
 
 /** Squares where many riders wait for few cars. The higher the price, the darker. */
-const busy = (cells: DemandCell[]): Area[] => cells.filter((c) => c.percent > 100).map(({ latitude, longitude, size, percent }) => ({
-  id: `${latitude},${longitude}`,
+const busy = (cells: DemandCell[]): Area[] => cells.filter((c) => c.percent > 100).map((cell) => ({
+  id: `${cell.latitude},${cell.longitude}`,
   color: 'accent',
-  strength: Math.min(0.6, 0.15 + (percent - 100) / 250),
-  points: [[0, 0], [0, 1], [1, 1], [1, 0]].map(([north, east]) => ({ latitude: latitude + north! * size, longitude: longitude + east! * size })),
+  strength: Math.min(0.6, 0.15 + (cell.percent - 100) / 250),
+  points: square(cell),
 }));
 
 export function LivePage() {

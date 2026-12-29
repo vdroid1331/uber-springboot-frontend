@@ -1,12 +1,10 @@
 import type { GeoPoint } from '@ride/api';
 import type * as maplibregl from 'maplibre-gl';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { canShowMaps, createMap, lngLat, reducedMotion } from './base';
+import { addAreaLayers, canShowMaps, createMap, lngLat, reducedMotion, showAreas, themeColor, type Area } from './base';
 
 /** @property color one of the chart colours */
 export type Dot = { id: string; point: GeoPoint; color: 1 | 2 | 3 };
-/** @property strength between 0 and 1, how much it stands out */
-export type Area = { id: string; points: GeoPoint[]; color: 1 | 2 | 3 | 'accent'; strength: number };
 export type FleetProps = {
   dots: Dot[];
   areas?: Area[];
@@ -32,21 +30,9 @@ export default function FleetView({ dots, areas = NO_AREAS, onPick, selected, on
   useEffect(() => {
     if (!box.current) return;
     const created = start(box.current);
-    const style = getComputedStyle(box.current);
-    // The map does not know light-dark(), so the browser works the colours out first
-    const color = (name: string) => {
-      const probe = document.createElement('i');
-      probe.style.color = `var(--color-${name})`;
-      created.getContainer().append(probe);
-      const value = getComputedStyle(probe).color;
-      probe.remove();
-      return value || style.color;
-    };
+    const color = (name: string) => themeColor(created, name);
     created.on('load', () => {
-      const areaColor = ['match', ['get', 'color'], '1', color('chart-1'), '2', color('chart-2'), '3', color('chart-3'), color('accent')] as maplibregl.ExpressionSpecification;
-      created.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      created.addLayer({ id: 'areas', type: 'fill', source: 'areas', paint: { 'fill-color': areaColor, 'fill-opacity': ['get', 'strength'] } });
-      created.addLayer({ id: 'borders', type: 'line', source: 'areas', paint: { 'line-color': areaColor, 'line-width': 2 } });
+      addAreaLayers(created);
       created.on('click', (e) => pick(e));
       created.addSource('dots', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       created.addLayer({
@@ -77,10 +63,7 @@ export default function FleetView({ dots, areas = NO_AREAS, onPick, selected, on
   }, [map, dots, selected]);
 
   useEffect(() => {
-    map?.getSource<maplibregl.GeoJSONSource>('areas')?.setData({
-      type: 'FeatureCollection',
-      features: areas.filter((a) => a.points.length > 2).map((a) => ({ type: 'Feature', properties: { color: String(a.color), strength: a.strength }, geometry: { type: 'Polygon', coordinates: [[...a.points, a.points[0]!].map(lngLat)] } })),
-    });
+    showAreas(map, areas);
   }, [map, areas]);
 
   const { latitude, longitude } = center;

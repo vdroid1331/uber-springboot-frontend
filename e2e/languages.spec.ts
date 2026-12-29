@@ -32,10 +32,15 @@ test('a ride in Dubai with a rider who reads Arabic and a driver who reads Hindi
     await driver.getByLabel('Language').selectOption('hi');
     await expect(driver.locator('html')).toHaveAttribute('lang', 'hi');
     await look(driver, 'driver-account-hi');
+    // The smoke test of the platform repo checks the real numbers. They need many riders, so they are fixed here
+    const cells = [[0.02, 0.03, 3], [0.02, 0.01, 2], [0, 0.01, 2], [0.04, 0.03, 2], [-0.03, -0.02, 1]].map(([north, east, level]) => ({ latitude: pickup.latitude + north!, longitude: pickup.longitude + east!, size: 0.02, level }));
+    await driver.route('**/api/location/drivers/me/demand', (route) => route.fulfill({ json: cells }));
     await driver.goto(DRIVER);
     await shows(driver, hi['You are offline']);
     await driver.getByRole('switch').click();
     await shows(driver, hi['You are online']);
+    await expect(driver.getByText(hi['{distance} to the north-east'].split('{')[0]!)).toBeVisible();
+    if (process.env.SCREENSHOTS) await driver.waitForTimeout(4000); // the map draws itself
     await look(driver, 'driver-online-hi');
   });
 

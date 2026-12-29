@@ -5,7 +5,7 @@ The rider, driver and admin apps of a ride-hailing service, called Tripwing here
 | Folder | App | Address | Path at the gateway |
 |---|---|---|---|
 | `apps/customer` | Riders: book all kinds of rides, follow them live, chat, share them, pay, rate, get help | http://localhost:5173 | `/rider` |
-| `apps/driver` | Drivers: get approved, go online, accept, drive, see earnings, get help | http://localhost:5174 | `/driver` |
+| `apps/driver` | Drivers: get approved, go online, see where riders wait, accept, drive, see earnings, get help | http://localhost:5174 | `/driver` |
 | `apps/admin` | Staff: overview, live map, rides, emergencies, people, prices, zones, vouchers, companies and invoices, refunds, support, roles, audit log, system | http://localhost:5175 | `/admin` |
 
 | Shared package | What it has |
@@ -84,6 +84,7 @@ Start the services, then run `pnpm api:types`. The type check shows what no long
 ## Good to know
 
 - The rider sees the car live: first its way to the pickup, then the trip. The driver app sends a position every 4 seconds.
+- The map of a driver who is online shows where many riders wait for few cars, updated every 20 seconds. The busiest place is also written below it.
 - The driver app must stay open with the screen on. Browsers stop sending the location in the background, and after 30 seconds without it the driver is offline.
 - Location and installing need HTTPS, except on `localhost`.
 - Maps come from [OpenFreeMap](https://openfreemap.org/). `VITE_MAP_STYLE` and `VITE_MAP_STYLE_DARK` set another MapLibre style.

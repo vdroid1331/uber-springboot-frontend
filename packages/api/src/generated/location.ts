@@ -208,6 +208,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/location/drivers/me/demand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["demand_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -292,6 +308,16 @@ export interface components {
         };
         OnlineView: {
             online: boolean;
+        };
+        BusyCell: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            size: number;
+            /** Format: int32 */
+            level: number;
         };
     };
     responses: never;
@@ -622,6 +648,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["QueueView"];
+                };
+            };
+        };
+    };
+    demand_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BusyCell"][];
                 };
             };
         };

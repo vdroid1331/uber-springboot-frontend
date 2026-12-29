@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
+import { Busy, whereIs } from './Demand';
 
 const live = vi.hoisted(() => ({ handlers: {} as Record<string, Set<(message: unknown) => void>>, send: vi.fn(() => true) }));
 
@@ -85,4 +86,17 @@ test('the help chat says that an AI answers, shows its answer while it is writte
   expect(screen.getAllByText(body)).toHaveLength(1);
   expect(screen.queryByText('Every week')).toBeNull();
   expect(screen.queryByRole('link', { name: 'Click' })).toBeNull();
+});
+
+test('drivers who are online read where most riders wait', async () => {
+  const cell = (latitude: number, longitude: number) => ({ latitude, longitude, size: 0.02, level: 3 as const });
+  expect(whereIs(cell(28.59, 77.19), point)).toBe('Right where you are');
+  expect(whereIs(cell(28.69, 77.19), point)).toBe('11.1 km to the north');
+  expect(whereIs(cell(28.59, 77.29), point)).toBe('9.8 km to the east');
+  expect(whereIs(cell(28.54, 77.13), point)).toMatch(/to the south-west$/);
+  expect(whereIs(cell(28.64, 77.13), point)).toMatch(/to the north-west$/);
+  const { rerender } = render(<Busy cells={[]} position={point} />);
+  expect(screen.getByText('No busy places near you right now.')).toBeDefined();
+  rerender(<Busy cells={[cell(28.69, 77.19), cell(28.59, 77.19)]} position={point} />);
+  expect(screen.getByText('Busiest place: 11.1 km to the north')).toBeDefined();
 });

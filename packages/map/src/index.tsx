@@ -5,7 +5,9 @@ import type { FleetProps } from './FleetView';
 import type { MapProps } from './MapView';
 
 export type { MapProps, Marker } from './MapView';
-export type { Area, Dot, FleetProps } from './FleetView';
+export type { Dot, FleetProps } from './FleetView';
+export type { Area } from './base';
+export { square } from './square';
 export { usePosition, currentPosition, type PositionState } from './position';
 
 // The map library is large, so it is loaded only where a map is shown

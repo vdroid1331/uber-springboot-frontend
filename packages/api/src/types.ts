@@ -120,6 +120,8 @@ export type SaveZone = B['SaveZone'];
 export type PromoRow = Empty<B['PromoRow'], 'city' | 'service' | 'maxUses'>;
 export type SavePromo = B['SavePromo'];
 export type SosAlert = Empty<B['Alert'], 'driverId' | 'latitude' | 'longitude' | 'handledAt' | 'handledBy' | 'note'>;
+/** Where many riders wait. The level goes from 1 to 3. */
+export type BusyCell = Omit<L['BusyCell'], 'level'> & { level: 1 | 2 | 3 };
 export type DemandCell = L['Cell'];
 export type BusinessRow = Empty<E['BusinessRow'], 'gstin'>;
 export type BusinessStatus = BusinessRow['status'];

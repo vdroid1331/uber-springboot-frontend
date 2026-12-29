@@ -1,6 +1,6 @@
 import { request, appPath, download } from './client';
 import type {
-  Acceptance, Account, AirportQueue, BusinessAccount, BusinessInvite, BusinessMember, CancelReason, ChangeTrip, Contact, DocumentType, Driver, DriverDocument, Earnings, EarningsDay, GeoPoint, InvoiceDetails, MockOutcome, MyBusiness, Order, Page, Payment, PaymentMethod,
+  Acceptance, Account, AirportQueue, BusyCell, BusinessAccount, BusinessInvite, BusinessMember, CancelReason, ChangeTrip, Contact, DocumentType, Driver, DriverDocument, Earnings, EarningsDay, GeoPoint, InvoiceDetails, MockOutcome, MyBusiness, Order, Page, Payment, PaymentMethod,
   HelpAnswer, Place, Pool, Quote, QuoteRequest, Receipt, ReceivedReview, Referral, Review, Ride, RideMessage, RidePeople, RideStatus, Rider, RoutePath, SaveBusiness, SaveDriver,
   SendParcel, ServiceType, SharedRide, Voucher, SavedPlace, Session, SignInStep, Signup, SupportChat,
 } from './types';
@@ -126,6 +126,7 @@ export const api = {
     goOnline: (position: GeoPoint) => put('/api/location/drivers/me/online', position),
     setServices: (services: ServiceType[]) => put<Driver>('/api/v1/drivers/me/services', { services }),
     /** Empty unless the driver waits at an airport. */
+    demand: () => get<BusyCell[]>('/api/location/drivers/me/demand'),
     airportQueue: () => get<AirportQueue>('/api/location/drivers/me/queue'),
     /** How many of the last offers they took. */
     acceptance: () => get<Acceptance>(`${RIDES}/acceptance`),
