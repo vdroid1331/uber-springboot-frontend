@@ -1,13 +1,16 @@
-import { api, type RideOfferMessage } from '@ride/api';
+import { api, type GeoPoint, type RideOfferMessage } from '@ride/api';
+import { t } from '@ride/i18n';
 import { useRealtime, useTopic } from '@ride/realtime';
 import { useRoute } from '@ride/rides';
-import { Button, Card, distance, duration, Line, money, Notice } from '@ride/ui';
+import { Button, Card, distance, duration, formatTime, hours, Line, money, Notice, seconds, SERVICE_NAMES } from '@ride/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useDuty } from './duty';
 
-type Offer = { [K in keyof RideOfferMessage]: NonNullable<RideOfferMessage[K]> };
+type Offer = { [K in keyof RideOfferMessage]: K extends 'details' ? RideOfferMessage[K] : NonNullable<RideOfferMessage[K]> };
+
+const NONE = { service: 'RIDE', stops: [], surgePercent: 100, rentalHours: null, scheduledFor: null, currency: 'INR' } as const;
 
 /** Offers appear on every page. */
 export function Offers() {
@@ -21,7 +24,7 @@ export function Offers() {
     setOffers((old) => old.filter((o) => o.bookingId !== id));
     if (accepted === id) {
       setAccepted(null);
-      setMessage('Another driver got this ride, or the rider cancelled it.');
+      setMessage(t('Another driver got this ride, or the rider cancelled it.'));
     }
   };
   useTopic('ride-offers', (offer) => {
@@ -38,7 +41,7 @@ export function Offers() {
     void navigate(`/rides/${ride.bookingId}`);
   });
   const answer = (id: number, response: boolean) => {
-    if (!send('rideResponse', { bookingId: id, response })) return setMessage('No connection. Please try again in a moment.');
+    if (!send('rideResponse', { bookingId: id, response })) return setMessage(t('No connection. Please try again in a moment.'));
     if (response) setAccepted(id);
     else setOffers((old) => old.filter((o) => o.bookingId !== id));
   };
@@ -57,34 +60,37 @@ function OfferCard({ offer, waiting, answer, expired }: { offer: Offer; waiting:
   const { position } = useDuty();
   const [from] = useState(position); // does not change with every step of the car
   const toPickup = useRoute(from, offer.pickup).data;
-  const trip = useRoute(offer.pickup, offer.destination).data;
+  const { service, stops, surgePercent, rentalHours, scheduledFor, currency } = offer.details ?? NONE;
+  const trip = useRoute(offer.pickup, service === 'RENTAL' ? null : offer.destination, stops as GeoPoint[]).data;
   const pickup = useQuery({ queryKey: ['address', offer.pickup], queryFn: () => api.map.address(offer.pickup), staleTime: Infinity }).data?.[0];
   const destination = useQuery({ queryKey: ['address', offer.destination], queryFn: () => api.map.address(offer.destination), staleTime: Infinity }).data?.[0];
   const left = useSecondsUntil(offer.expiresAt, expired);
   return (
-    <Card title="New ride" className="border-2 border-accent">
+    <Card title={service === 'RIDE' ? t('New ride') : t('New ride: {service}', { service: SERVICE_NAMES[service].toLowerCase() })} className="border-2 border-accent">
       <dl>
-        <Line label="Price"><strong className="text-lg">{money(offer.farePaise)}</strong></Line>
-        <Line label="Pickup">{pickup?.name ?? 'On the map'}{toPickup && `, ${distance(toPickup.meters)} away`}</Line>
-        <Line label="Destination">{destination?.name ?? 'On the map'}</Line>
-        {trip && <Line label="Trip">{distance(trip.meters)}, {duration(trip.seconds)}</Line>}
+        <Line label={t('Price')}><strong className="text-lg">{money(offer.farePaise, currency)}</strong>{surgePercent > 100 && ` (${(surgePercent / 100).toFixed(1)}×)`}</Line>
+        {scheduledFor && <Line label={t('Pickup at')}>{formatTime(scheduledFor)}</Line>}
+        <Line label={t('Pickup')}>{pickup?.name ?? t('On the map')}{toPickup && `, ${t('{distance} away', { distance: distance(toPickup.meters) })}`}</Line>
+        {stops.length > 0 && <Line label={t('Stops on the way')}>{stops.length}</Line>}
+        {service === 'RENTAL' ? <Line label={t('For')}>{t('{time}, wherever the rider wants', { time: hours(rentalHours ?? 0) })}</Line> : <Line label={t('Destination')}>{destination?.name ?? t('On the map')}</Line>}
+        {trip && <Line label={t('Trip')}>{distance(trip.meters)}, {duration(trip.seconds)}</Line>}
       </dl>
       <div className="mt-4 flex gap-2">
-        <Button className="flex-1" busy={waiting} onClick={() => answer(true)}>{waiting ? 'Waiting for confirmation' : 'Accept'}</Button>
-        {!waiting && <Button kind="secondary" onClick={() => answer(false)}>Decline</Button>}
+        <Button className="flex-1" busy={waiting} onClick={() => answer(true)}>{waiting ? t('Waiting for confirmation') : t('Accept')}</Button>
+        {!waiting && <Button kind="secondary" onClick={() => answer(false)}>{t('Decline')}</Button>}
       </div>
-      <p aria-hidden className="mt-2 text-center text-muted tabular-nums">{left} seconds left</p>
+      <p aria-hidden className="mt-2 text-center text-muted tabular-nums">{t('{time} left', { time: seconds(left) })}</p>
     </Card>
   );
 }
 
 function useSecondsUntil(time: string, onEnd: () => void) {
-  const seconds = () => Math.max(0, Math.ceil((Date.parse(time) - Date.now()) / 1000));
-  const [left, setLeft] = useState(seconds);
+  const remaining = () => Math.max(0, Math.ceil((Date.parse(time) - Date.now()) / 1000));
+  const [left, setLeft] = useState(remaining);
   useEffect(() => {
     const timer = setInterval(() => {
-      setLeft(seconds());
-      if (seconds() === 0) onEnd();
+      setLeft(remaining());
+      if (remaining() === 0) onEnd();
     }, 500);
     return () => clearInterval(timer);
   });

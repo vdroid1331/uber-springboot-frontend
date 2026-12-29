@@ -12,6 +12,7 @@
   "dependencies": {
     "@ride/api": "workspace:*",
     "@ride/auth": "workspace:*",
+    "@ride/i18n": "workspace:*",
     "@ride/map": "workspace:*",
     "@ride/realtime": "workspace:*",
     "@ride/rides": "workspace:*",

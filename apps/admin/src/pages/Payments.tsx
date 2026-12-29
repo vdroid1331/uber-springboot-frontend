@@ -1,5 +1,5 @@
 import { ApiError, staffApi, type PaymentDetails, type PaymentRow } from '@ride/api';
-import { Card, Empty, formatDateTime, Line, Load, money, PAYMENT_STATUS, Title } from '@ride/ui';
+import { Card, CURRENCY_NAMES, Empty, formatDateTime, Line, Load, money, PAYMENT_STATUS, Title } from '@ride/ui';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
@@ -7,8 +7,8 @@ import { AskForRefund } from '../AskForRefund';
 import { Badge, DriverLink, Go, PaymentBadge, REFUND, RideLink, RiderLink } from '../parts';
 import { ChoiceFilter, DataTable, DayFilter, Filters, SearchFilter, type Column } from '../table';
 
-const METHOD = { ONLINE: 'Online', CASH: 'Cash' };
-const ACCOUNTS = { PROVIDER: 'Payment provider', DRIVER_CASH: 'Cash with drivers', DRIVER: 'Drivers', COMMISSION: 'Commission' };
+const METHOD = { ONLINE: 'Online', CASH: 'Cash', BUSINESS: 'Company' };
+const ACCOUNTS = { PROVIDER: 'Payment provider', DRIVER_CASH: 'Cash with drivers', DRIVER: 'Drivers', COMMISSION: 'Commission', PROMOTION: 'Vouchers we paid', BUSINESS: 'Owed by companies', BANK: 'Bank' };
 
 const COLUMNS: Column<PaymentRow>[] = [
   { id: 'bookingId', header: 'Ride', sortable: true, cell: (p) => <Go to={`/payments/${p.bookingId}`}>Ride {p.bookingId}</Go> },
@@ -18,9 +18,9 @@ const COLUMNS: Column<PaymentRow>[] = [
   { id: 'method', header: 'Method', cell: (p) => METHOD[p.method] },
   { id: 'rider', header: 'Rider', cell: (p) => <RiderLink id={p.riderId} /> },
   { id: 'driver', header: 'Driver', cell: (p) => <DriverLink id={p.driverId} /> },
-  { id: 'amountPaise', header: 'Amount', sortable: true, number: true, cell: (p) => money(p.amountPaise) },
-  { id: 'commission', header: 'Commission', number: true, cell: (p) => money(p.commissionPaise) },
-  { id: 'refunded', header: 'Refunded', number: true, cell: (p) => (p.refundedPaise ? money(p.refundedPaise) : '–') },
+  { id: 'amountPaise', header: 'Amount', sortable: true, number: true, cell: (p) => money(p.amountPaise, p.currency) },
+  { id: 'commission', header: 'Commission', number: true, cell: (p) => money(p.commissionPaise, p.currency) },
+  { id: 'refunded', header: 'Refunded', number: true, cell: (p) => (p.refundedPaise ? money(p.refundedPaise, p.currency) : '–') },
 ];
 
 export function PaymentsPage() {
@@ -30,9 +30,14 @@ export function PaymentsPage() {
       <Title>Payments</Title>
       <Load query={ledger}>{(l) => (
         <Card title={<span className="flex flex-wrap items-center gap-3">Ledger <Badge tone={l.balanced ? 'good' : 'bad'}>{l.balanced ? 'Balanced' : 'Does not balance'}</Badge></span>}>
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-2 lg:grid-cols-4">
-            {l.accounts.map((a) => <div key={a.account}><dt className="text-sm text-muted">{ACCOUNTS[a.account]}</dt><dd className="font-semibold">{money(a.amountPaise)}</dd></div>)}
-          </dl>
+          {[...new Set(l.accounts.map((a) => a.currency))].map((currency) => (
+            <section key={currency} aria-label={currency} className="not-first:mt-4 not-first:border-t not-first:border-line not-first:pt-4">
+              <h3 className="mb-2 font-medium">{CURRENCY_NAMES[currency]}</h3>
+              <dl className="grid grid-cols-2 gap-x-8 gap-y-2 lg:grid-cols-4">
+                {l.accounts.filter((a) => a.currency === currency).map((a) => <div key={a.account}><dt className="text-sm text-muted">{ACCOUNTS[a.account]}</dt><dd className="font-semibold">{money(a.amountPaise, currency)}</dd></div>)}
+              </dl>
+            </section>
+          ))}
         </Card>
       )}</Load>
       <Filters>
@@ -56,6 +61,7 @@ export function PaymentPage() {
 
 /** Everything is read only. A payment only changes through the provider or an approved refund. */
 function Details({ details: { payment, orders, events, refunds, ledger } }: { details: PaymentDetails }) {
+  const show = (amount: number) => money(amount, payment.currency);
   const refundable = payment.method === 'ONLINE' && (payment.status === 'PAID' || payment.status === 'PARTIALLY_REFUNDED');
   return (
     <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -65,17 +71,19 @@ function Details({ details: { payment, orders, events, refunds, ledger } }: { de
           <Line label="Rider"><RiderLink id={payment.riderId} /></Line>
           <Line label="Driver"><DriverLink id={payment.driverId} /></Line>
           <Line label="Method">{METHOD[payment.method]}</Line>
-          <Line label="Amount">{money(payment.amountPaise)}</Line>
-          <Line label="Commission">{money(payment.commissionPaise)}</Line>
-          <Line label="Refunded">{money(payment.refundedPaise)}</Line>
+          <Line label="Amount">{show(payment.amountPaise)}</Line>
+          {payment.discountPaise > 0 && <Line label="Voucher">{show(payment.discountPaise)}</Line>}
+          {payment.businessId && <Line label="Company">{payment.businessId}</Line>}
+          <Line label="Commission">{show(payment.commissionPaise)}</Line>
+          <Line label="Refunded">{show(payment.refundedPaise)}</Line>
           <Line label="Paid">{payment.paidAt ? formatDateTime(payment.paidAt) : 'Not yet'}</Line>
         </dl>
-        {refundable && <div className="mt-4"><AskForRefund rideId={payment.bookingId} leftPaise={payment.amountPaise - payment.refundedPaise} /></div>}
+        {refundable && <div className="mt-4"><AskForRefund rideId={payment.bookingId} leftPaise={payment.amountPaise - payment.refundedPaise} currency={payment.currency} /></div>}
       </Card>
-      <Rows title="Refunds" head={['Asked', 'Amount', 'Reason', 'Status']} rows={refunds.map((r) => [formatDateTime(r.createdAt), money(r.amountPaise), r.reason, REFUND[r.status]])} />
+      <Rows title="Refunds" head={['Asked', 'Amount', 'Reason', 'Status']} rows={refunds.map((r) => [formatDateTime(r.createdAt), show(r.amountPaise), r.reason, REFUND[r.status]])} />
       <Rows title="Attempts to pay" head={['Started', 'Provider', 'Order', 'Status']} rows={orders.map((o) => [formatDateTime(o.createdAt), o.provider, <code key="id" className="break-all">{o.providerOrderId}</code>, o.status.toLowerCase().replace('_', ' ')])} />
-      <Rows title="Messages from the provider" head={['Received', 'Order', 'State', 'Amount']} rows={events.map((e) => [formatDateTime(e.receivedAt), <code key="id" className="break-all">{e.providerOrderId}</code>, e.state?.toLowerCase(), e.amountPaise === null ? '–' : money(e.amountPaise)])} />
-      <Rows title="Ledger" head={['Written', 'For', 'Account', 'Amount']} rows={ledger.map((l) => [formatDateTime(l.createdAt), l.reference, ACCOUNTS[l.account], money(l.amountPaise)])} />
+      <Rows title="Messages from the provider" head={['Received', 'Order', 'State', 'Amount']} rows={events.map((e) => [formatDateTime(e.receivedAt), <code key="id" className="break-all">{e.providerOrderId}</code>, e.state?.toLowerCase(), e.amountPaise === null ? '–' : show(e.amountPaise)])} />
+      <Rows title="Ledger" head={['Written', 'For', 'Account', 'Amount']} rows={ledger.map((l) => [formatDateTime(l.createdAt), l.reference, ACCOUNTS[l.account], show(l.amountPaise)])} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { api, ApiError, staffApi, type CancelReason, type Ride, type RideRow, type Timeline } from '@ride/api';
 import {
-  Button, CANCEL_REASONS, Card, CAR_NAMES, Dialog, Empty, Field, formatDateTime, isOpen, Line, Load, money, Notice, PAYMENT_STATUS, RIDE_STATUS, Title, useZodForm,
+  Button, CANCEL_REASONS, Card, CAR_NAMES, Dialog, Empty, Field, duration, formatDateTime, isOpen, Line, Load, Messages, money, Notice, PAYMENT_METHOD, PAYMENT_STATUS, RIDE_STATUS, SERVICE_NAMES, Title, useZodForm,
 } from '@ride/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -16,10 +16,11 @@ const COLUMNS: Column<RideRow>[] = [
   { id: 'createdAt', header: 'Requested', sortable: true, cell: (r) => formatDateTime(r.createdAt) },
   { id: 'status', header: 'Status', cell: (r) => <RideBadge status={r.status} /> },
   { id: 'route', header: 'From and to', cell: (r) => <span className="block max-w-64 truncate">{r.startAddress ?? 'A point on the map'}<br />{r.endAddress ?? 'A point on the map'}</span> },
+  { id: 'service', header: 'Kind', cell: (r) => SERVICE_NAMES[r.service] },
   { id: 'city', header: 'City', cell: (r) => r.city ?? '–' },
   { id: 'rider', header: 'Rider', cell: (r) => <RiderLink id={r.riderId} /> },
   { id: 'driver', header: 'Driver', cell: (r) => <DriverLink id={r.driverId} /> },
-  { id: 'farePaise', header: 'Price', sortable: true, number: true, cell: (r) => (r.farePaise === null ? '–' : money(r.farePaise)) },
+  { id: 'farePaise', header: 'Price', sortable: true, number: true, cell: (r) => (r.farePaise === null ? '–' : money(r.farePaise, r.currency)) },
   { id: 'payment', header: 'Payment', cell: (r) => <PaymentBadge status={r.paymentStatus} /> },
 ];
 
@@ -31,6 +32,7 @@ export function RidesPage() {
       <Filters>
         <SearchFilter hint="Ride number or address" />
         <ChoiceFilter name="status" label="Status" options={RIDE_STATUS} />
+        <ChoiceFilter name="service" label="Kind" options={SERVICE_NAMES} />
         <ChoiceFilter name="paymentStatus" label="Payment" options={PAYMENT_STATUS} />
         <ChoiceFilter name="city" label="City" options={Object.fromEntries((cities.data ?? []).map((c) => [c.name, c.name]))} />
         <DayFilter name="from" label="From" />
@@ -43,6 +45,7 @@ export function RidesPage() {
 
 export function RidePage() {
   const id = Number(useParams().id);
+  const may = useMay();
   const live = { refetchInterval: 5000, enabled: Number.isSafeInteger(id) };
   const ride = useQuery({ queryKey: ['rides', id], queryFn: () => api.rides.get(id), ...live });
   const timeline = useQuery({ queryKey: ['rides', id, 'timeline'], queryFn: () => staffApi.rides.timeline(id), ...live });
@@ -53,7 +56,10 @@ export function RidePage() {
       <Load query={ride}>{(r) => <Load query={timeline}>{(t) => (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Facts ride={r} timeline={t} />
-          <History timeline={t} />
+          <div className="space-y-4">
+            <History timeline={t} />
+            {may('ride:manage') && <Chat rideId={id} />}
+          </div>
         </div>
       )}</Load>}</Load>
     </>
@@ -68,7 +74,10 @@ function Facts({ ride, timeline }: { ride: Ride; timeline: Timeline }) {
     <div className="space-y-4">
       <Card title={<RideBadge status={ride.bookingStatus} />}>
         <dl>
+          <Line label="Kind">{SERVICE_NAMES[ride.service]}{ride.seats > 1 && `, ${ride.seats} seats`}{ride.rentalHours !== null && `, ${ride.rentalHours} h`}</Line>
+          {ride.scheduledFor && <Line label="Pickup at">{formatDateTime(ride.scheduledFor)}</Line>}
           <Line label="From">{ride.startAddress ?? 'A point on the map'}</Line>
+          {ride.stops.map((s, i) => <Line key={i} label={`Stop ${i + 1}`}>{s.address ?? 'A point on the map'}</Line>)}
           <Line label="To">{ride.endAddress ?? 'A point on the map'}</Line>
           <Line label="Rider">{people.data?.rider.firstName} <RiderLink id={ride.riderId} /></Line>
           <Line label="Driver">{people.data?.driver?.firstName} <DriverLink id={ride.driverId} /></Line>
@@ -78,16 +87,18 @@ function Facts({ ride, timeline }: { ride: Ride; timeline: Timeline }) {
           {timeline.startedAt && <Line label="Started">{formatDateTime(timeline.startedAt)}</Line>}
           {timeline.endedAt && <Line label="Ended">{formatDateTime(timeline.endedAt)}</Line>}
           {timeline.cancelReason && <Line label="Why it was cancelled">{CANCEL_REASONS[timeline.cancelReason].text}</Line>}
-          <Line label="Agreed price">{ride.farePaise === null ? '–' : money(ride.farePaise)}</Line>
-          {!!ride.cancellationFeePaise && <Line label="Cancellation fee">{money(ride.cancellationFeePaise)}</Line>}
-          <Line label="Payment">{ride.paymentStatus ? <PaymentBadge status={ride.paymentStatus} /> : ride.paymentMethod === 'CASH' ? 'In cash' : 'Online'}</Line>
-          {timeline.refundedPaise > 0 && <Line label="Refunded">{money(timeline.refundedPaise)}</Line>}
+          <Line label="Agreed price">{ride.farePaise === null ? '–' : money(ride.farePaise, ride.currency)}</Line>
+          {ride.surgePercent > 100 && <Line label="Demand">{(ride.surgePercent / 100).toFixed(1)}×</Line>}
+          {ride.discountPaise > 0 && <Line label="Voucher">{money(-ride.discountPaise, ride.currency)}</Line>}
+          {!!ride.cancellationFeePaise && <Line label="Cancellation fee">{money(ride.cancellationFeePaise, ride.currency)}</Line>}
+          <Line label="Payment">{ride.paymentStatus ? <PaymentBadge status={ride.paymentStatus} /> : ride.paymentMethod ? PAYMENT_METHOD[ride.paymentMethod] : '–'}</Line>
+          {timeline.refundedPaise > 0 && <Line label="Refunded">{money(timeline.refundedPaise, ride.currency)}</Line>}
         </dl>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {may('ride:manage') && isOpen(ride.bookingStatus) && <Actions ride={ride} />}
           {may('payment:view') && ride.paymentStatus && <Go to={`/payments/${ride.bookingId}`}>Payment details</Go>}
           {ride.paymentMethod === 'ONLINE' && (ride.paymentStatus === 'PAID' || ride.paymentStatus === 'PARTIALLY_REFUNDED') && !!amount
-            && <AskForRefund rideId={ride.bookingId} leftPaise={amount - timeline.refundedPaise} />}
+            && <AskForRefund rideId={ride.bookingId} leftPaise={amount - timeline.refundedPaise} currency={ride.currency} />}
         </div>
       </Card>
     </div>
@@ -139,7 +150,7 @@ const CHANGED_BY: Record<string, string> = { RIDER: 'the rider', DRIVER: 'the dr
 function History({ timeline }: { timeline: Timeline }) {
   const events = [
     ...timeline.history.map((h) => ({ at: h.createdAt, text: <><strong className="font-medium">{RIDE_STATUS[h.status]}</strong>, by {CHANGED_BY[h.changedBy] ?? h.changedBy.toLowerCase()}{h.driverId && <>, <DriverLink id={h.driverId} /></>}</>, note: h.note })),
-    ...timeline.offers.map((o) => ({ at: o.createdAt, text: <><DriverLink id={o.driverId} /> was asked{o.declined && ' and declined'} (search {o.attempt})</>, note: null })),
+    ...timeline.offers.map((o) => ({ at: o.createdAt, text: <><DriverLink id={o.driverId} /> was asked{o.declined && ' and declined'} (search {o.attempt}{o.etaSeconds !== null && `, ${duration(o.etaSeconds)} away`})</>, note: null })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   return (
     <Card title="Timeline">
@@ -152,6 +163,20 @@ function History({ timeline }: { timeline: Timeline }) {
           </li>
         ))}
       </ol>
+    </Card>
+  );
+}
+
+const WRITER = { RIDER: 'Rider', DRIVER: 'Driver', ADMIN: 'Staff' };
+
+/** Loaded only when someone needs it, for example after a complaint. */
+function Chat({ rideId }: { rideId: number }) {
+  const [open, setOpen] = useState(false);
+  const messages = useQuery({ queryKey: ['rides', rideId, 'messages'], queryFn: () => api.rides.messages(rideId), enabled: open });
+  return (
+    <Card title="Messages between rider and driver">
+      {!open ? <Button kind="secondary" onClick={() => setOpen(true)}>Show messages</Button>
+        : <Load query={messages}>{(all) => (all.length ? <Messages messages={all} mine="DRIVER" name={(m) => WRITER[m.sender]} /> : <p className="text-muted">None</p>)}</Load>}
     </Card>
   );
 }

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@ride/api": "workspace:*",
+    "@ride/i18n": "workspace:*",
     "@ride/ui": "workspace:*",
     "maplibre-gl": "catalog:",
     "react": "catalog:"

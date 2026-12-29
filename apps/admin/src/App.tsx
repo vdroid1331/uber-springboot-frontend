@@ -6,6 +6,7 @@ import { CodePrompt } from './CodePrompt';
 import { Frame } from './Frame';
 import { ArticlesPage } from './pages/ArticlesPage';
 import { AuditPage } from './pages/AuditPage';
+import { BusinessesPage, BusinessPage, InvoicesPage } from './pages/Businesses';
 import { DriverPage, DriversPage } from './pages/Drivers';
 import { LivePage } from './pages/LivePage';
 import { PaymentPage, PaymentsPage } from './pages/Payments';
@@ -14,9 +15,12 @@ import { RefundsPage } from './pages/RefundsPage';
 import { ReviewsPage } from './pages/ReviewsPage';
 import { RiderPage, RidersPage } from './pages/Riders';
 import { RidePage, RidesPage } from './pages/Rides';
+import { SafetyPage } from './pages/SafetyPage';
 import { StaffPage } from './pages/StaffPage';
 import { SupportPage, TicketPage } from './pages/Support';
 import { SystemPage } from './pages/SystemPage';
+import { VouchersPage } from './pages/VouchersPage';
+import { ZonesPage } from './pages/ZonesPage';
 import { SignInPage } from './SignInPage';
 import { SCREENS } from './screens';
 
@@ -42,6 +46,12 @@ export function App() {
           <Route path="/drivers" element={<Needs permission="driver:view"><DriversPage /></Needs>} />
           <Route path="/drivers/:id" element={<Needs permission="driver:view"><DriverPage /></Needs>} />
           <Route path="/pricing" element={<Needs permission="pricing:manage"><PricingPage /></Needs>} />
+          <Route path="/zones" element={<Needs permission="pricing:manage"><ZonesPage /></Needs>} />
+          <Route path="/vouchers" element={<Needs permission="pricing:manage"><VouchersPage /></Needs>} />
+          <Route path="/safety" element={<Needs permission="ride:manage"><SafetyPage /></Needs>} />
+          <Route path="/businesses" element={<Needs permission="rider:view"><BusinessesPage /></Needs>} />
+          <Route path="/businesses/:id" element={<Needs permission="rider:view"><BusinessPage /></Needs>} />
+          <Route path="/invoices" element={<Needs permission="payment:view"><InvoicesPage /></Needs>} />
           <Route path="/support" element={<Needs permission="support:handle"><SupportPage /></Needs>} />
           <Route path="/support/:id" element={<Needs permission="support:handle"><TicketPage /></Needs>} />
           <Route path="/articles" element={<Needs permission="support:handle"><ArticlesPage /></Needs>} />

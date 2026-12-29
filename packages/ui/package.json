@@ -11,13 +11,14 @@
     "test": "vitest run --environment jsdom"
   },
   "dependencies": {
+    "@hookform/resolvers": "catalog:",
+    "@ride/api": "workspace:*",
+    "@ride/i18n": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-router": "catalog:",
     "react-hook-form": "catalog:",
-    "@hookform/resolvers": "catalog:",
-    "zod": "catalog:",
-    "@ride/api": "workspace:*"
+    "react-router": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:",

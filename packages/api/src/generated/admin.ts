@@ -170,7 +170,7 @@ export interface components {
         };
         FlagView: {
             /** @enum {string} */
-            name: "BOOKINGS" | "CASH" | "DRIVER_SIGNUP" | "REFUND_BY_TWO_PEOPLE";
+            name: "BOOKINGS" | "CASH" | "DRIVER_SIGNUP" | "SURGE" | "POOLING" | "REFUND_BY_TWO_PEOPLE";
             description: string;
             on: boolean;
             byDefault: boolean;
@@ -233,10 +233,6 @@ export interface components {
             noDriverFound: number;
             /** Format: int32 */
             secondsToMatch: number;
-            /** Format: int64 */
-            revenuePaise: number;
-            /** Format: int64 */
-            refundedPaise: number;
         };
         Overview: {
             /** Format: int64 */
@@ -251,6 +247,20 @@ export interface components {
             /** Format: int64 */
             newDrivers: number;
             days: components["schemas"]["Day"][];
+            revenue: components["schemas"]["Revenue"][];
+        };
+        Revenue: {
+            /** @enum {string} */
+            currency: "INR" | "AED" | "GBP";
+            days: components["schemas"]["RevenueDay"][];
+        };
+        RevenueDay: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            revenuePaise: number;
+            /** Format: int64 */
+            refundedPaise: number;
         };
         AuditFilter: {
             q: string;
@@ -300,7 +310,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                flag: "BOOKINGS" | "CASH" | "DRIVER_SIGNUP" | "REFUND_BY_TWO_PEOPLE";
+                flag: "BOOKINGS" | "CASH" | "DRIVER_SIGNUP" | "SURGE" | "POOLING" | "REFUND_BY_TWO_PEOPLE";
             };
             cookie?: never;
         };

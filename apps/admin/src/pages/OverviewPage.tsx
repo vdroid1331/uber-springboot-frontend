@@ -1,4 +1,4 @@
-import { staffApi, type Overview, type ReportDay } from '@ride/api';
+import { staffApi, type CurrencyCode, type Overview, type ReportDay, type Revenue, type RevenueDay } from '@ride/api';
 import { Card, duration, formatDay, Load, money, Title } from '@ride/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
@@ -6,16 +6,16 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { Go } from '../parts';
 
 const RANGES = [7, 30, 90];
-type Series = { key: keyof ReportDay; name: string; color: string };
-const RIDES: Series[] = [
+type Series<Day> = { key: keyof Day; name: string; color: string };
+const RIDES: Series<ReportDay>[] = [
   { key: 'completed', name: 'Completed', color: 'var(--color-chart-1)' },
   { key: 'cancelled', name: 'Cancelled', color: 'var(--color-chart-2)' },
   { key: 'noDriverFound', name: 'No driver found', color: 'var(--color-chart-3)' },
 ];
-const REVENUE: Series[] = [{ key: 'revenuePaise', name: 'Revenue', color: 'var(--color-chart-1)' }];
+const REVENUE: Series<RevenueDay>[] = [{ key: 'revenuePaise', name: 'Revenue', color: 'var(--color-chart-1)' }];
 
 const shortDay = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
-const compactMoney = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 });
+const compactMoney = (currency: CurrencyCode) => new Intl.NumberFormat('en-IN', { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 });
 const count = new Intl.NumberFormat('en-IN');
 const percent = new Intl.NumberFormat('en-IN', { style: 'percent', maximumFractionDigits: 0 });
 
@@ -35,7 +35,7 @@ export default function OverviewPage() {
           ))}
         </fieldset>
       </div>
-      <Load query={overview}>{(data) => <div className={`space-y-4 ${overview.isPlaceholderData ? 'opacity-60' : ''}`}><Numbers data={data} days={days} /><Charts days={data.days} /></div>}</Load>
+      <Load query={overview}>{(data) => <div className={`space-y-4 ${overview.isPlaceholderData ? 'opacity-60' : ''}`}><Numbers data={data} days={days} /><Charts days={data.days} revenue={data.revenue} /></div>}</Load>
     </>
   );
 }
@@ -50,49 +50,56 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
   );
 }
 
+/** Amounts in different currencies are never added up. The currency is only named if there are several. */
+const named = (name: string, { currency }: Revenue, all: Revenue[]) => (all.length > 1 ? `${name} (${currency})` : name);
+
 function Numbers({ data, days }: { data: Overview; days: number }) {
-  const sum = (key: 'requested' | 'noDriverFound' | 'revenuePaise' | 'refundedPaise') => data.days.reduce((total, day) => total + day[key], 0);
-  const refunded = sum('refundedPaise');
+  const sum = (key: 'requested' | 'noDriverFound') => data.days.reduce((total, day) => total + day[key], 0);
   return (
     <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       <Tile label="Rides now" value={count.format(data.openRides)} note={<Go to="/live">Live map</Go>} />
       <Tile label="Drivers online" value={data.driversOnline === null ? 'Unknown' : count.format(data.driversOnline)} note={data.driversOnline === null ? 'The location service does not answer' : 'Now'} />
       <Tile label="Completion rate" value={data.completionRate === null ? 'No rides' : percent.format(data.completionRate)} note={`${count.format(sum('requested'))} requests in ${days} days`} />
       <Tile label="No driver found" value={count.format(sum('noDriverFound'))} note={`In ${days} days`} />
-      <Tile label="Revenue" value={money(sum('revenuePaise'))} note={refunded ? `After ${money(refunded)} of refunds` : `In ${days} days`} />
+      {data.revenue.map((r) => {
+        const of = (key: 'revenuePaise' | 'refundedPaise') => r.days.reduce((total, day) => total + day[key], 0);
+        return <Tile key={r.currency} label={named('Revenue', r, data.revenue)} value={money(of('revenuePaise'), r.currency)} note={of('refundedPaise') ? `After ${money(of('refundedPaise'), r.currency)} of refunds` : `In ${days} days`} />;
+      })}
       <Tile label="New accounts" value={count.format(data.newRiders + data.newDrivers)} note={`${count.format(data.newRiders)} riders, ${count.format(data.newDrivers)} drivers`} />
     </dl>
   );
 }
 
-function Charts({ days }: { days: ReportDay[] }) {
+function Charts({ days, revenue }: { days: ReportDay[]; revenue: Revenue[] }) {
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       <DayChart title="Rides by the day they were requested" days={days} series={RIDES} format={count.format} axis={count.format}
         more={[['Time to find a driver', (day) => (day.secondsToMatch === null ? '–' : day.secondsToMatch < 60 ? `${day.secondsToMatch} s` : duration(day.secondsToMatch))]]} />
-      <DayChart title="Revenue by the day it was paid" days={days} series={REVENUE} format={money} axis={(paise) => compactMoney.format(paise / 100)}
-        more={[['Refunded', (day) => money(day.refundedPaise)]]} />
+      {revenue.map((r) => (
+        <DayChart key={r.currency} title={named('Revenue by the day it was paid', r, revenue)} days={r.days} series={REVENUE} format={(amount) => money(amount, r.currency)} axis={(amount) => compactMoney(r.currency).format(amount / 100)}
+          more={[['Refunded', (day) => money(day.refundedPaise, r.currency)]]} />
+      ))}
     </div>
   );
 }
 
-type ChartProps = {
+type ChartProps<Day> = {
   title: string;
-  days: ReportDay[];
-  series: Series[];
+  days: Day[];
+  series: Series<Day>[];
   format: (value: number) => string;
   axis: (value: number) => string;
   /** Columns that only the table has. */
-  more: [string, (day: ReportDay) => string][];
+  more: [string, (day: Day) => string][];
 };
 
-function DayChart({ title, days, series, format, axis, more }: ChartProps) {
+function DayChart<Day extends { day: string }>({ title, days, series, format, axis, more }: ChartProps<Day>) {
   const single = series.length === 1;
   return (
     <Card title={title}>
       {!single && (
         <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-          {series.map((s) => <li key={s.key} className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-sm" style={{ background: s.color }} />{s.name}</li>)}
+          {series.map((s) => <li key={s.name} className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-sm" style={{ background: s.color }} />{s.name}</li>)}
         </ul>
       )}
       <div className="h-64">
@@ -103,18 +110,18 @@ function DayChart({ title, days, series, format, axis, more }: ChartProps) {
             <YAxis width={56} allowDecimals={false} tickFormatter={axis} tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted)', fontSize: 12 }} />
             <Tooltip cursor={{ fill: 'var(--color-line)', opacity: 0.4 }} isAnimationActive={false}
               content={({ active, payload }) => {
-                const day = active ? (payload[0]?.payload as ReportDay | undefined) : undefined;
+                const day = active ? (payload[0]?.payload as Day | undefined) : undefined;
                 return day && (
                   <div className="rounded-lg border border-line bg-card px-3 py-2 text-sm shadow-lg">
                     <p className="mb-1 text-muted">{formatDay(day.day)}</p>
                     {series.map((s) => (
-                      <p key={s.key} className="flex items-center gap-2"><span aria-hidden className="h-0.5 w-3" style={{ background: s.color }} /><strong>{format(day[s.key] as number)}</strong> <span className="text-muted">{s.name}</span></p>
+                      <p key={s.name} className="flex items-center gap-2"><span aria-hidden className="h-0.5 w-3" style={{ background: s.color }} /><strong>{format(day[s.key] as number)}</strong> <span className="text-muted">{s.name}</span></p>
                     ))}
                   </div>
                 );
               }} />
             {series.map((s) => (
-              <Bar key={s.key} dataKey={s.key} name={s.name} stackId="day" fill={s.color} maxBarSize={24} radius={single ? [4, 4, 0, 0] : 0}
+              <Bar key={s.name} dataKey={s.key as string} name={s.name} stackId="day" fill={s.color} maxBarSize={24} radius={single ? [4, 4, 0, 0] : 0}
                 stroke="var(--color-card)" strokeWidth={single ? 0 : 2} isAnimationActive={false} />
             ))}
           </BarChart>
@@ -129,7 +136,7 @@ function DayChart({ title, days, series, format, axis, more }: ChartProps) {
             <tbody className="tabular-nums">
               {days.toReversed().map((day) => (
                 <tr key={day.day} className="border-t border-line"><th scope="row" className="py-1 text-left font-normal">{formatDay(day.day)}</th>
-                  {series.map((s) => <td key={s.key} className="py-1 pl-4 text-right">{format(day[s.key] as number)}</td>)}
+                  {series.map((s) => <td key={s.name} className="py-1 pl-4 text-right">{format(day[s.key] as number)}</td>)}
                   {more.map(([name, text]) => <td key={name} className="py-1 pl-4 text-right">{text(day)}</td>)}</tr>
               ))}
             </tbody>

@@ -1,10 +1,11 @@
 import { api, ApiError, configureApi, type Account, type AppId } from '@ride/api';
+import { chooseLanguage, chosenLanguage, language, t, translated, type Language } from '@ride/i18n';
 import { Button, ErrorNotice, Loading } from '@ride/ui';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, use, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 
-const ME = ['me'];
+export const ME = ['me'];
 const AccountContext = createContext<Account | null>(null);
 
 /** Sets up server data and sign-in for one app. */
@@ -50,11 +51,20 @@ export function useMe() {
   });
 }
 
+/** What someone chose on this device counts for their emails too. On a new device they get the language of their account. */
+async function agreeOnLanguage(account: Account) {
+  if (!translated || account.language === language) return;
+  if (chosenLanguage()) await api.auth.setLanguage(language).catch(() => null);
+  else chooseLanguage(account.language as Language);
+}
+
 /** Loads the account after the cookies are there, which opens the app. */
 export function useEnter() {
   const queries = useQueryClient();
   return async () => {
-    queries.setQueryData(ME, await api.auth.me());
+    const account = await api.auth.me();
+    await agreeOnLanguage(account);
+    queries.setQueryData(ME, account);
   };
 }
 
@@ -79,10 +89,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const me = useMe();
   const here = useLocation();
   if (me.data) return <AccountContext value={me.data}>{children}</AccountContext>;
-  if (me.data === null) return <Navigate to="/sign-in" replace state={{ from: here.pathname }} />;
+  if (me.data === null) return <Navigate to="/sign-in" replace state={{ from: here.pathname + here.search }} />;
   return (
     <main className="mx-auto max-w-md p-6">
-      {me.error ? <><ErrorNotice error={me.error} /><Button className="mt-4" onClick={() => void me.refetch()}>Try again</Button></> : <Loading />}
+      {me.error ? <><ErrorNotice error={me.error} /><Button className="mt-4" onClick={() => void me.refetch()}>{t('Try again')}</Button></> : <Loading />}
     </main>
   );
 }

@@ -1,3 +1,5 @@
+import { language, t } from '@ride/i18n';
+
 export type AppId = 'rider' | 'driver' | 'admin';
 
 /** What went wrong, in words that can be shown. {@link errors} has one text per form field. */
@@ -12,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = 'No connection. Check your internet and try again.';
+const OFFLINE = t('No connection. Check your internet and try again.');
 
 let app: AppId = 'rider';
 let onSignedOut = () => {};
@@ -49,6 +51,7 @@ async function send(method: string, path: string, body?: unknown, headers: Recor
       method,
       body: json ? JSON.stringify(body) : (body as FormData | undefined),
       headers: {
+        'Accept-Language': language,
         ...(json ? { 'Content-Type': 'application/json' } : {}),
         ...(change ? { 'X-CSRF-Token': cookie(`${app}_csrf`) ?? '' } : {}),
         ...headers,
@@ -65,7 +68,7 @@ function refresh(): Promise<boolean> {
     .then((r) => {
       if (r.ok) return true;
       if (r.status === 401) return false;
-      throw new ApiError(r.status, 'Please try again in a moment.');
+      throw new ApiError(r.status, t('Please try again in a moment.'));
     })
     .finally(() => {
       refreshing = null;
@@ -104,7 +107,7 @@ async function answer(method: string, path: string, body?: unknown, headers?: Re
   if (problem?.code === 'SECOND_FACTOR_NEEDED' && (await confirmCode())) {
     return answer(method, path, body, headers);
   }
-  throw new ApiError(response.status, problem?.detail ?? 'Something went wrong. Please try again.', problem?.errors);
+  throw new ApiError(response.status, problem?.detail ?? t('Something went wrong. Please try again.'), problem?.errors);
 }
 
 export async function request<T>(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {

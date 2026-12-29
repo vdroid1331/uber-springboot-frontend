@@ -10,11 +10,12 @@
   },
   "dependencies": {
     "@ride/api": "workspace:*",
+    "@ride/i18n": "workspace:*",
     "@ride/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "react": "catalog:",
-    "react-router": "catalog:",
     "react-hook-form": "catalog:",
+    "react-router": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

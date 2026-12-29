@@ -30,17 +30,38 @@ export type Account = Empty<A['AccountView'], 'phoneNumber'>;
 export type SignInStep = Empty<A['SigninView'], 'next' | 'challenge' | 'totpSecret' | 'totpUri' | 'recoveryCodes' | 'account'>;
 export type Session = Empty<A['SessionView'], 'userAgent' | 'ip'>;
 
-export type Ride = Empty<
-  B['BookingView'],
-  'driverId' | 'carType' | 'farePaise' | 'paymentMethod' | 'paymentStatus' | 'cancellationFeePaise' | 'startCode' | 'startAddress' | 'endAddress'
->;
+export type TripStop = Empty<B['TripStop'], 'address' | 'reachedAt'>;
+/** Only the sender sees the code that the recipient tells the driver. */
+export type Parcel = Empty<B['ParcelDetails'], 'deliveryCode'>;
+export type Ride = Omit<
+  Empty<
+    B['BookingView'],
+    | 'driverId' | 'carType' | 'farePaise' | 'paymentMethod' | 'paymentStatus' | 'cancellationFeePaise' | 'startCode' | 'startAddress' | 'endAddress'
+    | 'scheduledFor' | 'poolId' | 'rentalHours' | 'businessId'
+  >,
+  'stops' | 'parcel'
+> & { stops: TripStop[]; parcel: Parcel | null };
+export type ServiceType = Ride['service'];
 export type RideStatus = Ride['bookingStatus'];
 export type CarType = NonNullable<Ride['carType']>;
+export type CurrencyCode = Ride['currency'];
 export type PaymentMethod = NonNullable<Ride['paymentMethod']>;
 export type PaymentStatus = NonNullable<Ride['paymentStatus']>;
-export type QuoteRequest = Optional<B['QuoteRequest'], 'startAddress' | 'endAddress'>;
-export type Quote = B['QuoteView'];
-export type FareDetails = B['FareDetails'];
+export type QuoteRequest = B['QuoteRequest'];
+export type Stop = B['Stop'];
+export type SendParcel = B['Parcel'];
+export type ChangeTrip = B['ChangeTripRequest'];
+export type FareDetails = Empty<B['FareDetails'], 'promoCode'>;
+export type Quote = Omit<B['QuoteView'], 'fare'> & { fare: FareDetails };
+export type Voucher = B['Voucher'];
+export type Referral = B['Referral'];
+export type RideMessage = B['Message'];
+export type PoolStop = Empty<B['PoolStop'], 'address'>;
+export type Pool = Omit<B['PoolView'], 'stops'> & { stops: PoolStop[] };
+/** What anyone with the link sees. */
+export type SharedRide = Omit<Empty<B['SharedRide'], 'driver' | 'car' | 'startAddress' | 'endAddress' | 'carPlace'>, 'stops'> & { stops: TripStop[] };
+/** {@link acceptance} is between 0 and 1. */
+export type Acceptance = B['Score'];
 export type CancelReason = B['CancelRequest']['reason'];
 export type Receipt = Empty<B['Receipt'], 'startedAt' | 'endedAt' | 'fare' | 'paymentMethod' | 'paymentStatus' | 'cancelReason'>;
 export type Person = Empty<B['Person'], 'rating'>;
@@ -50,6 +71,12 @@ export type Rider = Empty<E['RiderProfile'], 'rating'>;
 export type Car = E['CarDetails'];
 export type Driver = Empty<E['DriverProfile'], 'licenseNumber' | 'rating' | 'car' | 'approvalNote'>;
 export type SaveDriver = Optional<E['SaveDriverRequest'], 'aadhaarNumber'>;
+export type Contact = E['ContactView'];
+export type Business = Empty<E['Business'], 'gstin' | 'statusNote'>;
+export type MyBusiness = Omit<Empty<E['Mine'], 'monthlyLimitPaise'>, 'business'> & { business: Business };
+export type BusinessMember = Empty<E['Member'], 'monthlyLimitPaise'>;
+export type SaveBusiness = E['Details'];
+export type BusinessInvite = E['Invite'];
 export type SavedPlace = Empty<E['PlaceView'], 'address'>;
 export type DriverDocument = E['DocumentView'];
 export type DocumentType = DriverDocument['type'];
@@ -57,9 +84,13 @@ export type DocumentType = DriverDocument['type'];
 export type Payment = Empty<P['PaymentView'], 'paidAt'>;
 export type Order = P['OrderView'];
 export type MockOutcome = P['Choice']['outcome'];
+export type Invoice = Empty<P['Invoice'], 'gstin' | 'paidAt' | 'paidNote'>;
+export type InvoiceDetails = Omit<P['InvoiceDetails'], 'invoice'> & { invoice: Invoice };
+export type BusinessAccount = Omit<P['Account'], 'invoices'> & { invoices: Invoice[] };
 export type Earnings = P['Earnings'];
 export type EarningsDay = P['Day'];
 
+export type AirportQueue = Empty<L['QueueView'], 'airport' | 'place' | 'drivers'>;
 export type Place = L['Place'];
 export type RoutePath = L['RoutePath'];
 
@@ -80,9 +111,19 @@ export type SaveArticle = H['ArticleRequest'];
 export type City = B['City'];
 export type RideRow = Empty<B['RideRow'], 'driverId' | 'city' | 'carType' | 'startAddress' | 'endAddress' | 'farePaise' | 'paymentMethod' | 'paymentStatus' | 'endTime'>;
 export type OpenRide = Empty<B['OpenRide'], 'driverId' | 'startAddress' | 'endAddress'>;
-export type Timeline = Empty<Omit<B['Timeline'], 'history'>, 'cancelReason' | 'startedAt' | 'endedAt'> & { history: Empty<B['TimelineEntry'], 'driverId' | 'note'>[] };
+export type Timeline = Empty<Omit<B['Timeline'], 'history' | 'offers'>, 'cancelReason' | 'startedAt' | 'endedAt'> & { history: Empty<B['TimelineEntry'], 'driverId' | 'note'>[]; offers: Empty<B['Offer'], 'etaSeconds'>[] };
 export type Prices = B['Prices'];
 export type PriceList = B['PriceList'];
+export type Zone = B['ZoneRow'];
+export type ZoneType = Zone['type'];
+export type SaveZone = B['SaveZone'];
+export type PromoRow = Empty<B['PromoRow'], 'city' | 'service' | 'maxUses'>;
+export type SavePromo = B['SavePromo'];
+export type SosAlert = Empty<B['Alert'], 'driverId' | 'latitude' | 'longitude' | 'handledAt' | 'handledBy' | 'note'>;
+export type DemandCell = L['Cell'];
+export type BusinessRow = Empty<E['BusinessRow'], 'gstin'>;
+export type BusinessStatus = BusinessRow['status'];
+export type BusinessDetails = { business: Business; members: BusinessMember[] };
 export type PriceVersion = Empty<B['PriceVersion'], 'changedBy' | 'note'>;
 export type PricePreview = B['Preview'];
 export type LiveDriver = Empty<L['LiveDriver'], 'carType' | 'bookingId'>;
@@ -90,12 +131,14 @@ export type RiderRow = Empty<E['RiderRow'], 'rating'>;
 export type DriverRow = Empty<E['DriverRow'], 'rating' | 'plateNumber' | 'carType'>;
 export type ApprovalStatus = DriverRow['approvalStatus'];
 export type PersonalDetails = Empty<E['PersonalDetails'], 'licenseNumber'>;
-export type PaymentRow = Empty<P['PaymentRow'], 'driverId' | 'paidAt'>;
+export type PaymentRow = Empty<P['PaymentRow'], 'driverId' | 'paidAt' | 'businessId'>;
 export type RefundRow = Empty<P['RefundRow'], 'decidedBy' | 'providerRefundId'>;
 export type PaymentDetails = Omit<P['Details'], 'payment' | 'refunds' | 'orders'> & { payment: PaymentRow; refunds: RefundRow[]; orders: Empty<P['OrderRow'], 'providerPaymentId'>[] };
 export type LedgerSummary = P['LedgerSummary'];
 export type ReviewRow = Empty<R['ReviewRow'], 'content' | 'reportReason' | 'reportedAt' | 'moderatedAt'>;
 export type Overview = Omit<Empty<S['Overview'], 'driversOnline' | 'completionRate'>, 'today' | 'days'> & { today: ReportDay; days: ReportDay[] };
+export type Revenue = S['Revenue'];
+export type RevenueDay = S['RevenueDay'];
 export type ReportDay = Empty<S['Day'], 'secondsToMatch'>;
 export type AuditEntry = Empty<S['AuditEntry'], 'note'>;
 export type FlagView = Empty<S['FlagView'], 'changedBy' | 'changedAt'>;
@@ -107,8 +150,9 @@ export type Roles = A['RolesView'];
 
 /** Live messages. They are not part of the API description. */
 export type RideStatusMessage = { bookingId: number; status: RideStatus; driverId: number | null; revision: number };
+export type RideChatMessage = { bookingId: number; messageId: number; sender: RideMessage['sender']; body: string; at: string };
 export type DriverLocationMessage = { bookingId: number; position: GeoPoint; at: string; arrivesAt: string | null };
-export type PaymentStatusMessage = { bookingId: number; status: PaymentStatus; amountPaise: number; refundedPaise: number };
+export type PaymentStatusMessage = { bookingId: number; status: PaymentStatus; amountPaise: number; refundedPaise: number; currency: CurrencyCode };
 /** Without a {@link messageId} while the assistant is still writing. The body then has everything so far. */
 export type SupportChatMessage = { conversationId: number; status: SupportChat['status']; messageId: number | null; sender: ChatSender; body: string; at: string };
 export type RideOfferMessage = {
@@ -118,4 +162,5 @@ export type RideOfferMessage = {
   destination: GeoPoint | null;
   farePaise: number | null;
   expiresAt: string | null;
+  details: { service: ServiceType; stops: GeoPoint[]; surgePercent: number; rentalHours: number | null; scheduledFor: string | null; currency: CurrencyCode } | null;
 };

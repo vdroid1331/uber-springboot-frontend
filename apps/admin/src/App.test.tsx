@@ -10,7 +10,7 @@ let calls: { method: string; path: string; body: unknown }[];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const rider = { id: 7, name: 'Asha Rao', phoneNumber: '•••••••3210', rating: null, suspended: false, createdAt: '2026-12-01T10:00:00Z' };
-const refund = { id: 3, bookingId: 5, amountPaise: 1000, reason: 'Late', status: 'REQUESTED', requestedBy: 1, decidedBy: null, providerRefundId: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z' };
+const refund = { id: 3, bookingId: 5, amountPaise: 1000, currency: 'INR', reason: 'Late', status: 'REQUESTED', requestedBy: 1, decidedBy: null, providerRefundId: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z' };
 
 beforeEach(() => {
   permissions = [];
@@ -35,6 +35,11 @@ beforeEach(() => {
     if (path.startsWith('/support/staff/tickets/4/take')) { ticket = { ...ticket, status: 'TAKEN', staffId: 1 }; return json(ticket); }
     if (path === '/support/staff/tickets/4/suggestion') return json({ summary: 'Lost a bag', reply: 'We are asking the driver.' });
     if (path === '/support/staff/tickets/4/messages') return json({}, 201);
+    if (path.startsWith('/admin/overview')) {
+      const day = { day: '2026-12-01', requested: 3, completed: 2, cancelled: 1, noDriverFound: 0, secondsToMatch: 5 };
+      const revenue = (currency: string, revenuePaise: number) => ({ currency, days: [{ day: day.day, revenuePaise, refundedPaise: 0 }] });
+      return json({ openRides: 1, driversOnline: 2, today: day, completionRate: 0.5, newRiders: 1, newDrivers: 1, days: [day], revenue: [revenue('INR', 36600), revenue('AED', 1525)] });
+    }
     return json({}, 404);
   });
 });
@@ -53,7 +58,7 @@ test('staff see the screens they may use, and no others', async () => {
   await open('/pricing');
   expect(await screen.findByText('You do not have access to this page')).toBeDefined();
   const menu = within(screen.getByRole('navigation', { name: 'Main', hidden: true }));
-  expect(menu.getAllByRole('link', { hidden: true }).map((link) => link.textContent)).toEqual(['Riders', 'Audit log', 'Account']);
+  expect(menu.getAllByRole('link', { hidden: true }).map((link) => link.textContent)).toEqual(['Riders', 'Businesses', 'Audit log', 'Account']);
 });
 
 test('the first sign-in connects an authenticator app and shows the recovery codes once', async () => {
@@ -119,4 +124,13 @@ test('a draft by the AI is only sent after staff took the ticket and pressed Sen
   fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'We are asking the driver now.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   await waitFor(() => expect(calls.find((c) => c.path === '/support/staff/tickets/4/messages')?.body).toEqual({ text: 'We are asking the driver now.' }));
+});
+
+test('money in different currencies is never added up', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  permissions = ['dashboard:view'];
+  await open('/');
+  const tile = async (name: string) => (await screen.findByText(name)).nextElementSibling?.textContent;
+  expect(await tile('Revenue (INR)')).toBe('₹366');
+  expect(await tile('Revenue (AED)')).toMatch(/15\.25/);
 });

@@ -64,6 +64,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/location/surge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["surge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/location/rides/{bookingId}/meters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["meters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/location/places/{driverId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["place"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/location/map/places": {
         parameters: {
             query?: never;
@@ -112,6 +160,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/location/live/demand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["demand"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/location/live/count": {
         parameters: {
             query?: never;
@@ -120,6 +184,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/location/drivers/me/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["queue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -141,6 +221,7 @@ export interface components {
         RouteRequest: {
             from: components["schemas"]["GeoPoint"];
             to: components["schemas"]["GeoPoint"];
+            via?: components["schemas"]["GeoPoint"][];
         };
         Route: {
             /** Format: int64 */
@@ -157,6 +238,19 @@ export interface components {
             estimated: boolean;
             points: components["schemas"]["GeoPoint"][];
         };
+        Surge: {
+            /** Format: int32 */
+            percent: number;
+        };
+        RideMeters: {
+            /** Format: int64 */
+            meters: number;
+        };
+        DriverPlace: {
+            position: components["schemas"]["GeoPoint"];
+            /** Format: date-time */
+            at: string;
+        };
         Place: {
             name: string;
             address: string;
@@ -171,7 +265,28 @@ export interface components {
             /** Format: int64 */
             bookingId: number;
         };
+        Cell: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            size: number;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            freeCars: number;
+            /** Format: int32 */
+            percent: number;
+        };
         Online: {
+            /** Format: int64 */
+            drivers: number;
+        };
+        QueueView: {
+            airport: string;
+            /** Format: int64 */
+            place: number;
             /** Format: int64 */
             drivers: number;
         };
@@ -317,6 +432,73 @@ export interface operations {
             };
         };
     };
+    surge: {
+        parameters: {
+            query: {
+                latitude: number;
+                longitude: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Surge"];
+                };
+            };
+        };
+    };
+    meters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RideMeters"];
+                };
+            };
+        };
+    };
+    place: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driverId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DriverPlace"];
+                };
+            };
+        };
+    };
     search: {
         parameters: {
             query: {
@@ -384,6 +566,26 @@ export interface operations {
             };
         };
     };
+    demand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cell"][];
+                };
+            };
+        };
+    };
     count: {
         parameters: {
             query?: never;
@@ -400,6 +602,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Online"];
+                };
+            };
+        };
+    };
+    queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QueueView"];
                 };
             };
         };

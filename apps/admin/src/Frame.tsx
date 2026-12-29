@@ -1,7 +1,8 @@
 import { useAccount } from '@ride/auth';
-import { BRAND } from '@ride/ui';
+import { BRAND, Notice } from '@ride/ui';
 import { useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router';
+import { Link, NavLink } from 'react-router';
+import { useAlerts } from './pages/SafetyPage';
 import { SCREENS } from './screens';
 
 export function Frame({ children }: { children: ReactNode }) {
@@ -26,7 +27,14 @@ export function Frame({ children }: { children: ReactNode }) {
         </nav>
         <p className="hidden truncate px-5 py-3 text-sm text-muted lg:block" title={account.email}>{account.email}</p>
       </header>
-      <main id="main" className="min-w-0 flex-1 space-y-4 p-4 lg:p-6">{children}</main>
+      <main id="main" className="min-w-0 flex-1 space-y-4 p-4 lg:p-6">{account.permissions.includes('ride:manage') && <OpenAlerts />}{children}</main>
     </div>
   );
+}
+
+/** On every page, because someone may be in danger. */
+function OpenAlerts() {
+  const open = useAlerts().data?.filter((a) => !a.handledAt).length ?? 0;
+  if (!open) return null;
+  return <Notice kind="error"><Link to="/safety" className="font-semibold underline">{open === 1 ? 'Someone pressed the emergency button' : `${open} people pressed the emergency button`}</Link></Notice>;
 }

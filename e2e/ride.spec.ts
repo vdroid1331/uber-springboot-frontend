@@ -1,44 +1,21 @@
-import { expect, test, type Page } from '@playwright/test';
-import { execSync } from 'node:child_process';
-import { totp } from './totp';
+import { expect, test } from '@playwright/test';
+import { addCar, ADMIN, addStaff, connectAuthenticator, CUSTOMER, DRIVER, openWith, removeStaff, signUp, type Staff } from './helpers';
 
-// Nobody can sign up as staff, so a script of the platform repo makes the account.
-const STAFF = process.env.TEST_STAFF ?? 'node ../scripts/test-staff.mjs';
-const CUSTOMER = 'http://localhost:5173', DRIVER = 'http://localhost:5174', ADMIN = 'http://localhost:5175';
 const run = Date.now();
-const password = `pw-${run}`;
 // Away from the drivers of earlier runs
 const pickup = { latitude: 10 + (run % 60_000) / 1000, longitude: 20 + (run % 90_000) / 1000 };
 const destination = { latitude: pickup.latitude + 0.02, longitude: pickup.longitude };
 const plate = `DL ${String(run).slice(-8)}`;
 const errors: string[] = [];
-let staff: { id: number; email: string; password: string };
+const open = openWith(errors, { 'old fort': ['Old Fort', pickup], 'city museum': ['City Museum', destination] });
+let staff: Staff;
 
 test.beforeAll(() => {
-  staff = JSON.parse(execSync(`${STAFF} SUPER_ADMIN`, { encoding: 'utf8' }));
+  staff = addStaff('SUPER_ADMIN');
 });
 test.afterAll(() => {
-  execSync(`${STAFF} --remove ${staff.id}`);
+  removeStaff(staff);
 });
-
-/** The place search uses a public server, so its answers are fixed here. */
-async function open(page: Page, url: string) {
-  page.on('pageerror', (e) => errors.push(`${url}: ${e.message}`));
-  await page.route('**/api/location/map/places?*', (route) => {
-    const text = new URL(route.request().url()).searchParams.get('q')!;
-    return route.fulfill({ json: [{ name: text === 'old fort' ? 'Old Fort' : 'City Museum', address: 'Test City', location: text === 'old fort' ? pickup : destination }] });
-  });
-  await page.goto(url);
-}
-
-async function signUp(page: Page, name: string, email: string, phone: string) {
-  await page.getByRole('link', { name: 'Create an account' }).click();
-  await page.getByLabel('Name').fill(name);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Phone number').fill(phone);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
-}
 
 test('a rider books, a driver accepts, both follow the ride to the end without a page refresh, and staff look after it', async ({ browser }) => {
   const riderContext = await browser.newContext();
@@ -50,13 +27,7 @@ test('a rider books, a driver accepts, both follow the ride to the end without a
 
   await test.step('a super admin connects an authenticator app', async () => {
     await open(admin, ADMIN);
-    await admin.getByLabel('Email').fill(staff.email);
-    await admin.getByLabel('Password').fill(staff.password);
-    await admin.getByRole('button', { name: 'Continue' }).click();
-    await expect(admin.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
-    await admin.getByLabel('Code').fill(totp((await admin.locator('code').innerText()).replaceAll(' ', '')));
-    await admin.getByRole('button', { name: 'Sign in' }).click();
-    await admin.getByRole('button', { name: 'I have saved them' }).click();
+    await connectAuthenticator(admin, staff);
     await expect(admin.getByRole('heading', { name: 'Overview' })).toBeVisible();
   });
 
@@ -65,20 +36,7 @@ test('a rider books, a driver accepts, both follow the ride to the end without a
     await open(driver, DRIVER);
     await signUp(driver, 'Ravi Kumar', email, `+91${digits}01`);
     await expect(driver.getByRole('heading', { name: 'Before you can drive' })).toBeVisible();
-    await driver.getByLabel('Driving licence number').fill(`E2E-${run}`);
-    await driver.getByLabel('Number plate').fill(plate);
-    await driver.getByLabel('Type of car').selectOption('SUV');
-    await driver.getByLabel('Brand').fill('Tata');
-    await driver.getByLabel('Model').fill('Nexon');
-    await driver.getByLabel('Colour').fill('Blue');
-    await driver.getByRole('button', { name: 'Save details' }).click();
-    for (const name of ['Driving licence', 'Vehicle registration', 'Insurance']) {
-      const form = driver.getByRole('form', { name });
-      await form.getByLabel('File').setInputFiles({ name: 'document.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 test') });
-      await form.getByLabel('Valid until').fill(`${new Date().getFullYear() + 2}-01-31`);
-      await form.getByRole('button', { name: 'Upload' }).click();
-      await expect(driver.getByRole('button', { name: `Replace ${name}` })).toBeVisible();
-    }
+    await addCar(driver, `E2E-${run}`, plate);
     await expect(driver.getByText('We have everything and are checking it')).toBeVisible();
     await menu('Drivers');
     await admin.getByRole('link', { name: 'Ready for approval' }).click();
@@ -185,7 +143,7 @@ test('a rider books, a driver accepts, both follow the ride to the end without a
     await expect(admin.getByText(/Looking for a driver, by the rider/)).toBeVisible();
     await expect(admin.getByText(/Completed, by the driver/)).toBeVisible();
     await admin.getByRole('button', { name: 'Ask for a refund' }).click();
-    await admin.getByLabel('Amount in rupees').fill('10');
+    await admin.getByLabel('Amount (INR)').fill('10');
     await admin.getByLabel('Reason').fill('Late pickup');
     await admin.getByRole('button', { name: 'Ask for refund' }).click();
     await expect(admin.getByText('The refund is waiting for approval.')).toBeVisible();

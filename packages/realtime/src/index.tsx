@@ -1,4 +1,4 @@
-import { api, appPath, type DriverLocationMessage, type GeoPoint, type PaymentStatusMessage, type RideOfferMessage, type RideStatusMessage, type SupportChatMessage } from '@ride/api';
+import { api, appPath, type DriverLocationMessage, type GeoPoint, type PaymentStatusMessage, type RideChatMessage, type RideOfferMessage, type RideStatusMessage, type SupportChatMessage } from '@ride/api';
 import { Client, ReconnectionTimeMode } from '@stomp/stompjs';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
@@ -6,6 +6,7 @@ import { createContext, use, useEffect, useEffectEvent, useMemo, useState, type 
 type Topics = {
   'ride-status': RideStatusMessage;
   'ride-offers': RideOfferMessage;
+  'ride-chat': RideChatMessage;
   'driver-location': DriverLocationMessage;
   'payment-status': PaymentStatusMessage;
   'support-chat': SupportChatMessage;

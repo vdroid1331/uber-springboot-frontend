@@ -1,13 +1,16 @@
-import { request, appPath } from './client';
+import { request, appPath, download } from './client';
 import type {
-  Account, CancelReason, DocumentType, Driver, DriverDocument, Earnings, EarningsDay, GeoPoint, MockOutcome, Order, Page, Payment, PaymentMethod,
-  HelpAnswer, Place, Quote, QuoteRequest, Receipt, ReceivedReview, Review, Ride, RidePeople, RideStatus, Rider, RoutePath, SaveDriver, SavedPlace, Session, SignInStep, Signup, SupportChat,
+  Acceptance, Account, AirportQueue, BusinessAccount, BusinessInvite, BusinessMember, CancelReason, ChangeTrip, Contact, DocumentType, Driver, DriverDocument, Earnings, EarningsDay, GeoPoint, InvoiceDetails, MockOutcome, MyBusiness, Order, Page, Payment, PaymentMethod,
+  HelpAnswer, Place, Pool, Quote, QuoteRequest, Receipt, ReceivedReview, Referral, Review, Ride, RideMessage, RidePeople, RideStatus, Rider, RoutePath, SaveBusiness, SaveDriver,
+  SendParcel, ServiceType, SharedRide, Voucher, SavedPlace, Session, SignInStep, Signup, SupportChat,
 } from './types';
 
 const AUTH = '/api/v1/auth';
 const RIDES = '/api/v1/booking';
 const PAYMENTS = '/api/v1/payments';
 const SUPPORT = '/api/v1/support';
+const BUSINESSES = '/api/v1/businesses';
+const CONTACTS = '/api/v1/riders/me/contacts';
 const MAP = '/api/location/map';
 const get = <T>(path: string) => request<T>('GET', path);
 const post = <T = void>(path: string, body?: unknown, headers?: Record<string, string>) => request<T>('POST', path, body, headers);
@@ -25,6 +28,7 @@ export const api = {
     signInCode: (challenge: string, code: string) => post<SignInStep>(`${AUTH}/signin/totp`, { challenge, code }),
     confirmCode: (code: string) => post(`${AUTH}/confirm`, { code }),
     signOut: () => post(`${AUTH}/signout`),
+    setLanguage: (language: string) => put(`${AUTH}/language`, { language }),
     sessions: () => get<Session[]>(`${AUTH}/sessions`),
     endSession: (id: string) => remove(`${AUTH}/sessions/${encodeURIComponent(id)}`),
     endAllSessions: () => remove(`${AUTH}/sessions`),
@@ -38,7 +42,7 @@ export const api = {
   },
   rides: {
     quotes: (body: QuoteRequest) => post<Quote[]>(`${RIDES}/quotes`, body),
-    book: (quoteId: number, paymentMethod: PaymentMethod) => post<Ride>(RIDES, { quoteId, paymentMethod }),
+    book: (quoteId: number, paymentMethod: PaymentMethod, parcel?: SendParcel) => post<Ride>(RIDES, { quoteId, paymentMethod, parcel }),
     current: () => get<Ride | null>(`${RIDES}/current`),
     list: (page: number) => get<Page<Ride>>(`${RIDES}?page=${page}&size=15`),
     get: (id: number) => get<Ride>(`${RIDES}/${id}`),
@@ -47,6 +51,21 @@ export const api = {
     cancellationFee: (id: number) => get<{ feePaise: number }>(`${RIDES}/${id}/cancellation-fee`),
     cancel: (id: number, reason: CancelReason) => post<Ride>(`${RIDES}/${id}/cancel`, { reason }),
     setStatus: (id: number, status: RideStatus, startCode?: string) => put<Ride>(`${RIDES}/${id}/status`, { status, startCode }),
+    quoteChange: (id: number, body: ChangeTrip) => post<Quote>(`${RIDES}/${id}/trip/quote`, body),
+    confirmChange: (id: number, quoteId: number) => put<Ride>(`${RIDES}/${id}/trip`, { quoteId }),
+    stopReached: (id: number) => post<Ride>(`${RIDES}/${id}/stops/reached`),
+    pool: (id: number) => get<Pool>(`${RIDES}/${id}/pool`),
+    messages: (id: number) => get<RideMessage[]>(`${RIDES}/${id}/messages`),
+    send: (id: number, body: string) => post<RideMessage>(`${RIDES}/${id}/messages`, { body }),
+    /** A number that connects both without showing either phone number. */
+    call: (id: number) => post<{ number: string; test: boolean }>(`${RIDES}/${id}/call`),
+    share: (id: number) => post<{ token: string }>(`${RIDES}/${id}/share`),
+    /** Works without signing in. */
+    shared: (token: string) => get<SharedRide>(`${RIDES}/shared/${encodeURIComponent(token)}`),
+    sos: (id: number, position: GeoPoint | null) => post(`${RIDES}/${id}/sos`, { position }),
+    vouchers: () => get<Voucher[]>(`${RIDES}/promos`),
+    referral: () => get<Referral>(`${RIDES}/referral`),
+    enterReferralCode: (code: string) => post<Referral>(`${RIDES}/referral`, { code }),
   },
   payments: {
     get: (rideId: number) => get<Payment>(`${PAYMENTS}/bookings/${rideId}`),
@@ -54,8 +73,23 @@ export const api = {
     order: (rideId: number, key: string) => post<Order>(`${PAYMENTS}/bookings/${rideId}/orders`, {}, { 'Idempotency-Key': key }),
     mockCheckout: (orderId: string, outcome: MockOutcome) => post(`${PAYMENTS}/mock-checkout/${encodeURIComponent(orderId)}`, { outcome }),
     cashReceived: (rideId: number) => post<Payment>(`${PAYMENTS}/bookings/${rideId}/cash`),
-    earnings: () => get<Earnings>(`${PAYMENTS}/earnings`),
+    earnings: () => get<Earnings[]>(`${PAYMENTS}/earnings`),
     earningsPerDay: (days: number) => get<EarningsDay[]>(`${PAYMENTS}/earnings/days?days=${days}`),
+  },
+  /** A company that pays for the rides of its people. */
+  business: {
+    mine: () => get<MyBusiness | null>(`${BUSINESSES}/me`),
+    create: (body: SaveBusiness) => post<MyBusiness>(BUSINESSES, body),
+    change: (body: SaveBusiness) => put<MyBusiness>(`${BUSINESSES}/me`, body),
+    join: (token: string) => post<MyBusiness>(`${BUSINESSES}/join`, { token }),
+    invite: () => post<BusinessInvite>(`${BUSINESSES}/me/invite`),
+    members: () => get<BusinessMember[]>(`${BUSINESSES}/me/members`),
+    setMember: (riderId: number, role: BusinessMember['role'], monthlyLimitPaise: number | null) => put(`${BUSINESSES}/me/members/${riderId}`, { role, monthlyLimitPaise }),
+    /** The own ID leaves the company. */
+    removeMember: (riderId: number) => remove(`${BUSINESSES}/me/members/${riderId}`),
+    account: () => get<BusinessAccount>(`${PAYMENTS}/invoices/mine`),
+    invoice: (id: number) => get<InvoiceDetails>(`${PAYMENTS}/invoices/${id}`),
+    downloadInvoice: (id: number) => download(`${PAYMENTS}/invoices/${id}/export`),
   },
   reviews: {
     mine: (rideId: number) => get<Review[]>(`/api/v1/reviews?bookingId=${rideId}`),
@@ -73,6 +107,9 @@ export const api = {
     savePlace: (label: string, address: string | null, location: GeoPoint) =>
       put<SavedPlace>(`/api/v1/riders/me/places/${encodeURIComponent(label)}`, { address, location }),
     deletePlace: (label: string) => remove(`/api/v1/riders/me/places/${encodeURIComponent(label)}`),
+    contacts: () => get<Contact[]>(CONTACTS),
+    addContact: (name: string, phoneNumber: string) => post<Contact[]>(CONTACTS, { name, phoneNumber }),
+    deleteContact: (id: number) => remove(`${CONTACTS}/${id}`),
   },
   driver: {
     get: () => get<Driver>('/api/v1/drivers/me'),
@@ -87,6 +124,11 @@ export const api = {
     },
     isOnline: () => get<{ online: boolean }>('/api/location/drivers/me/online'),
     goOnline: (position: GeoPoint) => put('/api/location/drivers/me/online', position),
+    setServices: (services: ServiceType[]) => put<Driver>('/api/v1/drivers/me/services', { services }),
+    /** Empty unless the driver waits at an airport. */
+    airportQueue: () => get<AirportQueue>('/api/location/drivers/me/queue'),
+    /** How many of the last offers they took. */
+    acceptance: () => get<Acceptance>(`${RIDES}/acceptance`),
     goOffline: () => remove('/api/location/drivers/me/online'),
   },
   support: {
@@ -99,6 +141,6 @@ export const api = {
   map: {
     search: (text: string, near: GeoPoint | null) => get<Place[]>(`${MAP}/places?q=${encodeURIComponent(text)}${near ? `&${at(near)}` : ''}`),
     address: (point: GeoPoint) => get<Place[]>(`${MAP}/address?${at(point)}`),
-    route: (from: GeoPoint, to: GeoPoint) => post<RoutePath>(`${MAP}/route`, { from, to }),
+    route: (from: GeoPoint, to: GeoPoint, via: GeoPoint[] = []) => post<RoutePath>(`${MAP}/route`, { from, to, via }),
   },
 };

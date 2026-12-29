@@ -5,8 +5,13 @@ import { canShowMaps, createMap, lngLat, reducedMotion } from './base';
 
 /** @property color one of the chart colours */
 export type Dot = { id: string; point: GeoPoint; color: 1 | 2 | 3 };
+/** @property strength between 0 and 1, how much it stands out */
+export type Area = { id: string; points: GeoPoint[]; color: 1 | 2 | 3 | 'accent'; strength: number };
 export type FleetProps = {
   dots: Dot[];
+  areas?: Area[];
+  /** Makes the map a way to choose a place. */
+  onPick?: (point: GeoPoint) => void;
   selected: string | null;
   onSelect: (id: string) => void;
   center: GeoPoint;
@@ -14,11 +19,14 @@ export type FleetProps = {
 };
 
 /** Draws everything on the map's own canvas, which stays fast with thousands of cars. */
-export default function FleetView({ dots, selected, onSelect, center, zoom }: FleetProps) {
+const NO_AREAS: Area[] = [];
+
+export default function FleetView({ dots, areas = NO_AREAS, onPick, selected, onSelect, center, zoom }: FleetProps) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
   const [works] = useState(canShowMaps);
   const select = useEffectEvent((id: unknown) => typeof id === 'string' && onSelect(id));
+  const pick = useEffectEvent((e: maplibregl.MapMouseEvent) => onPick?.({ latitude: e.lngLat.lat, longitude: e.lngLat.lng }));
   const start = useEffectEvent((element: HTMLElement) => createMap(element, center, zoom));
 
   useEffect(() => {
@@ -35,6 +43,11 @@ export default function FleetView({ dots, selected, onSelect, center, zoom }: Fl
       return value || style.color;
     };
     created.on('load', () => {
+      const areaColor = ['match', ['get', 'color'], '1', color('chart-1'), '2', color('chart-2'), '3', color('chart-3'), color('accent')] as maplibregl.ExpressionSpecification;
+      created.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      created.addLayer({ id: 'areas', type: 'fill', source: 'areas', paint: { 'fill-color': areaColor, 'fill-opacity': ['get', 'strength'] } });
+      created.addLayer({ id: 'borders', type: 'line', source: 'areas', paint: { 'line-color': areaColor, 'line-width': 2 } });
+      created.on('click', (e) => pick(e));
       created.addSource('dots', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       created.addLayer({
         id: 'dots', type: 'circle', source: 'dots',
@@ -63,11 +76,18 @@ export default function FleetView({ dots, selected, onSelect, center, zoom }: Fl
     });
   }, [map, dots, selected]);
 
+  useEffect(() => {
+    map?.getSource<maplibregl.GeoJSONSource>('areas')?.setData({
+      type: 'FeatureCollection',
+      features: areas.filter((a) => a.points.length > 2).map((a) => ({ type: 'Feature', properties: { color: String(a.color), strength: a.strength }, geometry: { type: 'Polygon', coordinates: [[...a.points, a.points[0]!].map(lngLat)] } })),
+    });
+  }, [map, areas]);
+
   const { latitude, longitude } = center;
   useEffect(() => {
     map?.easeTo({ center: [longitude, latitude], zoom, duration: reducedMotion() ? 0 : 600 });
   }, [map, latitude, longitude, zoom]);
 
   if (!works) return <p className="grid h-full place-items-center p-6 text-center text-muted">This browser cannot show the map. The table has the same information.</p>;
-  return <div ref={box} className="h-full" />;
+  return <div ref={box} className={`h-full ${onPick ? '[&_canvas]:cursor-crosshair' : ''}`} />;
 }

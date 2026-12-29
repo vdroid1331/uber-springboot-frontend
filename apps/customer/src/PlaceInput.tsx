@@ -1,4 +1,5 @@
 import { api, type GeoPoint, type Place, type SavedPlace } from '@ride/api';
+import { t } from '@ride/i18n';
 import { placeText } from '@ride/rides';
 import { errorText } from '@ride/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -54,13 +55,13 @@ export function PlaceInput({ label, value, onChange, near, saved = [], onFocus }
     }
   };
   const hint = found.error && typed.length >= 3 ? errorText(found.error)
-    : typed.length >= 3 && search === typed && found.data?.length === 0 && !matching.length ? 'Nothing found. Try another name or choose the place on the map.' : null;
+    : typed.length >= 3 && search === typed && found.data?.length === 0 && !matching.length ? t('Nothing found. Try another name or choose the place on the map.') : null;
 
   return (
     <div className="relative">
       <label htmlFor={id} className="mb-1 block font-medium">{label}</label>
       <input id={id} type="text" role="combobox" autoComplete="off" maxLength={100} aria-expanded={options.length > 0} aria-controls={`${id}-list`} aria-autocomplete="list"
-        aria-activedescendant={options.length ? `${id}-${active}` : undefined} placeholder="Search for a place"
+        aria-activedescendant={options.length ? `${id}-${active}` : undefined} placeholder={t('Search for a place')}
         className="min-h-11 w-full rounded-lg border border-line bg-card px-3 text-ink"
         value={text ?? (value ? placeText(value) : '')}
         onFocus={(e) => { e.target.select(); if (!value) setText(''); onFocus?.(); }}

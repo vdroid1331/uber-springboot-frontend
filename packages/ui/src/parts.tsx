@@ -1,4 +1,5 @@
 import { ApiError } from '@ride/api';
+import { t } from '@ride/i18n';
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react';
 
 const BUTTON = {
@@ -25,7 +26,7 @@ export function Spinner() {
   return <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
 }
 
-export function Loading({ label = 'Loading' }: { label?: string }) {
+export function Loading({ label = t('Loading') }: { label?: string }) {
   return (
     <p role="status" className="flex items-center gap-3 py-6 text-muted">
       <Spinner /> {label}
@@ -45,7 +46,7 @@ export function Field({ label, hint, error, children, ...input }: { label: strin
       {children ? (
         <select id={id} aria-invalid={!!error} aria-describedby={about} className={INPUT} {...(input as unknown as ComponentProps<'select'>)}>{children}</select>
       ) : (
-        <input id={id} aria-invalid={!!error} aria-describedby={about} className={`${INPUT} ${input.type === 'file' ? 'py-2' : ''}`} {...input} />
+        <input id={id} aria-invalid={!!error} aria-describedby={about} dir={input.type === 'email' || input.type === 'tel' ? 'ltr' : undefined} className={`${INPUT} ${input.type === 'file' ? 'py-2' : ''} rtl:text-right`} {...input} />
       )}
       {error ? <p id={`${id}-error`} className="mt-1 text-sm text-danger">{error}</p> : hint && <p id={`${id}-hint`} className="mt-1 text-sm text-muted">{hint}</p>}
     </div>
@@ -66,7 +67,7 @@ export function Notice({ kind = 'info', children }: { kind?: 'info' | 'warn' | '
   return <div role={kind === 'error' ? 'alert' : 'status'} className={`rounded-lg px-4 py-3 ${look}`}>{children}</div>;
 }
 
-export const errorText = (error: unknown) => (error instanceof ApiError ? error.message : 'Something went wrong. Please try again.');
+export const errorText = (error: unknown) => (error instanceof ApiError ? error.message : t('Something went wrong. Please try again.'));
 
 /** Shows nothing when there is no error, so it can always be rendered. */
 export function ErrorNotice({ error, retry }: { error: unknown; retry?: () => void }) {
@@ -74,7 +75,7 @@ export function ErrorNotice({ error, retry }: { error: unknown; retry?: () => vo
   return (
     <Notice kind="error">
       <p>{errorText(error)}</p>
-      {retry && <button type="button" onClick={retry} className="mt-1 font-medium underline">Try again</button>}
+      {retry && <button type="button" onClick={retry} className="mt-1 font-medium underline">{t('Try again')}</button>}
     </Notice>
   );
 }
@@ -115,10 +116,10 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
 export function Stars({ value, onChange }: { value: number; onChange: (stars: number) => void }) {
   return (
     <fieldset className="flex gap-1">
-      <legend className="sr-only">Rating</legend>
+      <legend className="sr-only">{t('Rating')}</legend>
       {[1, 2, 3, 4, 5].map((stars) => (
         <label key={stars} className={`rounded text-4xl leading-none has-focus-visible:outline-3 has-focus-visible:outline-accent ${stars <= value ? 'text-accent' : 'text-line'}`}>
-          <input type="radio" name="rating" className="sr-only" checked={value === stars} onChange={() => onChange(stars)} aria-label={`${stars} of 5 stars`} />
+          <input type="radio" name="rating" className="sr-only" checked={value === stars} onChange={() => onChange(stars)} aria-label={t('{stars} of 5 stars', { stars })} />
           <span aria-hidden>★</span>
         </label>
       ))}
@@ -127,14 +128,14 @@ export function Stars({ value, onChange }: { value: number; onChange: (stars: nu
 }
 
 export const Rating = ({ value }: { value: number | null }) =>
-  value === null ? <span className="text-muted">New</span> : <span><span aria-hidden>★</span><span className="sr-only">Rating</span> {value.toFixed(1)}</span>;
+  value === null ? <span className="text-muted">{t('New')}</span> : <span><span aria-hidden>★</span><span className="sr-only">{t('Rating')}</span> {value.toFixed(1)}</span>;
 
 /** A row with a name on the left and a value on the right. */
 export function Line({ label, children, strong = false }: { label: ReactNode; children: ReactNode; strong?: boolean }) {
   return (
     <div className={`flex justify-between gap-4 py-1 ${strong ? 'border-t border-line pt-2 text-lg font-semibold' : ''}`}>
       <dt className={strong ? '' : 'text-muted'}>{label}</dt>
-      <dd className="text-right tabular-nums">{children}</dd>
+      <dd className="text-end tabular-nums">{children}</dd>
     </div>
   );
 }

@@ -80,6 +80,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["all"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/invoices/{id}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/bookings/{bookingId}/refunds": {
         parameters: {
             query?: never;
@@ -135,7 +167,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["all"];
+        get: operations["all_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -192,7 +224,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/payments/export": {
+    "/api/v1/payments/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["details"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/invoices/{id}/export": {
         parameters: {
             query?: never;
             header?: never;
@@ -200,6 +248,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/invoices/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -263,7 +343,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["details"];
+        get: operations["details_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -303,6 +383,31 @@ export interface components {
             /** @enum {string} */
             outcome: "SUCCEED" | "FAIL" | "TIME_OUT" | "LOSE_WEBHOOK";
         };
+        NewInvoice: {
+            /** Format: int64 */
+            businessId: number;
+        };
+        Invoice: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            businessId: number;
+            name: string;
+            gstin: string;
+            billingAddress: string;
+            /** Format: int64 */
+            totalPaise: number;
+            /** @enum {string} */
+            currency: "INR" | "AED" | "GBP";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            paidAt: string;
+            paidNote: string;
+        };
+        InvoicePaid: {
+            note: string;
+        };
         RefundRequest: {
             /** Format: int64 */
             amountPaise: number;
@@ -314,6 +419,8 @@ export interface components {
             status: string;
             /** Format: int64 */
             amountPaise: number;
+            /** @enum {string} */
+            currency: "INR" | "AED" | "GBP";
         };
         PaymentView: {
             /** Format: int64 */
@@ -323,11 +430,15 @@ export interface components {
             /** @enum {string} */
             reason: "RIDE" | "CANCELLATION_FEE";
             /** @enum {string} */
-            method: "ONLINE" | "CASH";
+            method: "ONLINE" | "CASH" | "BUSINESS";
             /** @enum {string} */
             status: "PENDING" | "PAID" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
             /** Format: int64 */
             amountPaise: number;
+            /** @enum {string} */
+            currency: "INR" | "AED" | "GBP";
+            /** Format: int64 */
+            discountPaise: number;
             /** Format: int64 */
             refundedPaise: number;
             /** Format: date-time */
@@ -346,11 +457,13 @@ export interface components {
             /** @enum {string} */
             status: "PENDING" | "PAID" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
             /** @enum {string} */
-            method: "ONLINE" | "CASH";
+            method: "ONLINE" | "CASH" | "BUSINESS";
             /** Format: int64 */
             riderId: number;
             /** Format: int64 */
             driverId: number;
+            /** Format: int64 */
+            businessId: number;
             /** Format: date-time */
             from: string;
             /** Format: date-time */
@@ -381,15 +494,21 @@ export interface components {
             /** @enum {string} */
             reason: "RIDE" | "CANCELLATION_FEE";
             /** @enum {string} */
-            method: "ONLINE" | "CASH";
+            method: "ONLINE" | "CASH" | "BUSINESS";
             /** @enum {string} */
             status: "PENDING" | "PAID" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
             /** Format: int64 */
             amountPaise: number;
+            /** @enum {string} */
+            currency: "INR" | "AED" | "GBP";
+            /** Format: int64 */
+            discountPaise: number;
             /** Format: int64 */
             commissionPaise: number;
             /** Format: int64 */
             refundedPaise: number;
+            /** Format: int64 */
+            businessId: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -408,6 +527,8 @@ export interface components {
             bookingId: number;
             /** Format: int64 */
             amountPaise: number;
+            /** @enum {string} */
+            currency: "INR" | "AED" | "GBP";
             reason: string;
             /** @enum {string} */
             status: "REQUESTED" | "APPROVED" | "DONE" | "REJECTED";
@@ -429,11 +550,47 @@ export interface components {
         };
         Total: {
             /** @enum {string} */
-            account: "PROVIDER" | "DRIVER_CASH" | "DRIVER" | "COMMISSION";
+            currency: "INR" | "AED" | "GBP";
+            /** @enum {string} */
+            account: "PROVIDER" | "DRIVER_CASH" | "DRIVER" | "COMMISSION" | "PROMOTION" | "BUSINESS" | "BANK";
             /** Format: int64 */
             amountPaise: number;
         };
+        Filter: {
+            /** Format: int64 */
+            businessId: number;
+            paid: boolean;
+        };
+        PageOfInvoice: {
+            items: components["schemas"]["Invoice"][];
+            /** Format: int32 */
+            page: number;
+            more: boolean;
+        };
+        InvoiceDetails: {
+            invoice: components["schemas"]["Invoice"];
+            lines: components["schemas"]["Line"][];
+        };
+        Line: {
+            /** Format: int64 */
+            bookingId: number;
+            /** Format: int64 */
+            riderId: number;
+            /** Format: int64 */
+            amountPaise: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        Account: {
+            /** Format: int64 */
+            openPaise: number;
+            /** @enum {string} */
+            currency: "INR" | "AED" | "GBP";
+            invoices: components["schemas"]["Invoice"][];
+        };
         Earnings: {
+            /** @enum {string} */
+            currency: "INR" | "AED" | "GBP";
             /** Format: int64 */
             earnedPaise: number;
             /** Format: int64 */
@@ -444,6 +601,8 @@ export interface components {
             payments: number;
         };
         Day: {
+            /** @enum {string} */
+            currency: "INR" | "AED" | "GBP";
             /** Format: date */
             day: string;
             /** Format: int64 */
@@ -465,7 +624,7 @@ export interface components {
         LedgerRow: {
             reference: string;
             /** @enum {string} */
-            account: "PROVIDER" | "DRIVER_CASH" | "DRIVER" | "COMMISSION";
+            account: "PROVIDER" | "DRIVER_CASH" | "DRIVER" | "COMMISSION" | "PROMOTION" | "BUSINESS" | "BANK";
             /** Format: int64 */
             amountPaise: number;
             /** Format: date-time */
@@ -619,6 +778,79 @@ export interface operations {
             };
         };
     };
+    all: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["Filter"];
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageOfInvoice"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewInvoice"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Invoice"];
+                };
+            };
+        };
+    };
+    markPaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoicePaid"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Invoice"];
+                };
+            };
+        };
+    };
     requestRefund_1: {
         parameters: {
             query?: never;
@@ -693,7 +925,7 @@ export interface operations {
             };
         };
     };
-    all: {
+    all_1: {
         parameters: {
             query?: {
                 page?: number;
@@ -782,7 +1014,73 @@ export interface operations {
             };
         };
     };
+    details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceDetails"];
+                };
+            };
+        };
+    };
     export: {
+        parameters: {
+            query: {
+                table: components["schemas"]["TableRequest"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
+    export_1: {
         parameters: {
             query: {
                 filter: components["schemas"]["PaymentFilter"];
@@ -820,7 +1118,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Earnings"];
+                    "*/*": components["schemas"]["Earnings"][];
                 };
             };
         };
@@ -869,7 +1167,7 @@ export interface operations {
             };
         };
     };
-    details: {
+    details_1: {
         parameters: {
             query?: never;
             header?: never;

@@ -4,19 +4,20 @@ The rider, driver and admin apps of a ride-hailing service, called Tripwing here
 
 | Folder | App | Address | Path at the gateway |
 |---|---|---|---|
-| `apps/customer` | Riders: book, follow the ride live, pay, rate, get help | http://localhost:5173 | `/rider` |
+| `apps/customer` | Riders: book all kinds of rides, follow them live, chat, share them, pay, rate, get help | http://localhost:5173 | `/rider` |
 | `apps/driver` | Drivers: get approved, go online, accept, drive, see earnings, get help | http://localhost:5174 | `/driver` |
-| `apps/admin` | Staff: overview, live map, rides, people, prices, refunds, support, roles, audit log, system | http://localhost:5175 | `/admin` |
+| `apps/admin` | Staff: overview, live map, rides, emergencies, people, prices, zones, vouchers, companies and invoices, refunds, support, roles, audit log, system | http://localhost:5175 | `/admin` |
 
 | Shared package | What it has |
 |---|---|
 | `packages/api` | Every API call, with types generated from the services. Renews an old token once and repeats the call |
 | `packages/realtime` | One STOMP connection per app. It reconnects by itself and then loads everything again |
 | `packages/auth` | Sign up, sign in, password reset, verification, devices, and the guard for signed-in pages |
-| `packages/map` | The map of a ride, where cars glide from one position to the next, the map of all rides for staff, and the position of the device |
-| `packages/rides` | What riders and drivers both need: history, receipt, rating, reviews about them, cancelling |
-| `packages/support` | The help page with the support chat, for riders and drivers, and the message list that staff use too |
-| `packages/ui` | Theme (light and dark), form fields, loading, empty and error states, names and formats |
+| `packages/i18n` | The texts of the rider and driver apps in English, Hindi and Arabic |
+| `packages/map` | The map of a ride, where cars glide from one position to the next, the map of all rides and zones for staff, and the position of the device |
+| `packages/rides` | What riders and drivers both need: history, receipt, rating, reviews about them, cancelling, chat and calls, sharing and the emergency button |
+| `packages/support` | The help page with the support chat, for riders and drivers |
+| `packages/ui` | Theme (light and dark), form fields, loading, empty and error states, a list of messages, names and formats |
 
 Built with React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query and Table, Recharts, React Hook Form, Zod and MapLibre.
 
@@ -42,16 +43,31 @@ The backend creates the first staff account from `ADMIN_EMAIL` and `ADMIN_PASSWO
 - Search, sorting and pages are done by the server and kept in the address, so a list can be bookmarked or sent to a colleague.
 - Refunds, role changes and downloads ask for a new authenticator code if the last one is more than 10 minutes old, and then go on by themselves.
 - Support is a queue of tickets. After taking one, staff write in the person's chat. An AI can summarise it and draft an answer, which is only sent when staff send it.
+- When someone presses the emergency button, staff who manage rides see it on every page.
 - Phone and document numbers are masked. Showing one needs a reason, which goes into the audit log.
 
-## Full ride in three browsers
+## Full rides in three browsers
 
 ```bash
 pnpm exec playwright install chromium   # once
 pnpm e2e
 ```
 
-A staff member connects an authenticator app and approves a new driver. A rider books, and both follow the ride to the payment and ratings without loading the page again. Then staff refund part of it and find every step in the audit log, and answer the rider in the support chat. It needs the running backend, and this folder inside the platform repo, because a script there makes the staff account. Set `TEST_STAFF` to use another command.
+A staff member connects an authenticator app and approves a new driver. A rider books, and both follow the ride to the payment and ratings without loading the page again. Then staff refund part of it and find every step in the audit log, and answer the rider in the support chat. A second test runs at the same time: a ride with a stop, a voucher, a chat, a shared link, an emergency and a new destination, paid by a company, then a parcel and a scheduled rental. Both need the running backend, and this folder inside the platform repo, because scripts there make the staff account and approve a driver. Set `TEST_STAFF` and `APPROVE_DRIVER` to use other commands.
+
+A third test is a ride in Dubai, with a rider who reads Arabic and a driver who reads Hindi. With `SCREENSHOTS=<folder>` it saves a picture of each page.
+
+## Languages and currencies
+
+The rider and driver apps exist in English, Hindi and Arabic, which is written from right to left. The admin app exists in English only.
+
+- The browser decides until someone chooses a language, on the sign-in page or under Account. The choice is saved in the account, for emails and for other devices.
+- The English text is the key: `t('Book {car} for {price}', { car, price })`. The type check fails if a translation or a value is missing. `rich` does the same for texts with links in them.
+- To add a text, write it in the code and add it to `packages/i18n/src/hi.ts` and `ar.ts`. A test finds texts that nobody uses any more.
+- Use classes such as `ps-4` and `text-start` instead of `pl-4` and `text-left`, so that pages work in both directions.
+- Each amount has a currency: `money(amount, currency)`. Amounts in different currencies are never added up.
+
+The help articles are written by staff and stay in the language they were written in. The Hindi and Arabic texts were made by an AI and should be read by a native speaker before real people use them.
 
 ## When the API changes
 

@@ -1,8 +1,8 @@
 import { appPath, download, request } from './client';
 import type {
-  AuditEntry, CancelReason, CarType, City, DeadLetter, DocumentType, Driver, DriverDocument, DriverRow, FlagView, HelpArticle, LedgerSummary, LiveDriver, OpenRide, Overview, Page,
-  PaymentDetails, PaymentRow, PersonalDetails, PriceList, PricePreview, Prices, PriceVersion, RefundRow, ReviewRow, Ride, Rider, RideRow, RiderRow, Role, Roles, ServiceView,
-  SaveArticle, StaffMember, Suggestion, Ticket, TicketDetails, Timeline,
+  AuditEntry, BusinessDetails, BusinessRow, CancelReason, CarType, City, DeadLetter, DemandCell, DocumentType, Driver, DriverDocument, DriverRow, FlagView, HelpArticle, Invoice, LedgerSummary, LiveDriver, OpenRide, Overview, Page,
+  PaymentDetails, PaymentRow, PersonalDetails, PriceList, PricePreview, Prices, PriceVersion, PromoRow, RefundRow, ReviewRow, Ride, Rider, RideRow, RiderRow, Role, Roles, ServiceView,
+  SaveArticle, SavePromo, SaveZone, ServiceType, SosAlert, StaffMember, Suggestion, Ticket, TicketDetails, Timeline, Zone,
 } from './types';
 
 const AUTH = '/api/v1/auth';
@@ -18,7 +18,7 @@ const table = <T>(path: string, exportPath?: string) => ({
   page: (query: string) => get<Page<T>>(`${path}?${query}`),
   ...(exportPath ? { download: (query: string) => download(`${exportPath}?${query}`) } : {}),
 });
-const price = (city: string, carType: CarType) => `${RIDES}/pricing/${encodeURIComponent(city)}/${carType}`;
+const price = (city: string, service: ServiceType, carType: CarType) => `${RIDES}/pricing/${encodeURIComponent(city)}/${service}/${carType}`;
 
 /** Every call only the admin app makes. */
 export const staffApi = {
@@ -48,10 +48,36 @@ export const staffApi = {
   setSuspended: (userId: number, suspended: boolean, reason: string) => put(`${AUTH}/users/${userId}/status`, { suspended, reason }),
   prices: {
     list: () => get<PriceList[]>(`${RIDES}/pricing`),
-    history: (city: string, carType: CarType) => get<PriceVersion[]>(`${price(city, carType)}/history`),
-    preview: (city: string, carType: CarType, prices: Prices, meters: number, seconds: number) =>
-      post<PricePreview>(`${price(city, carType)}/preview`, { prices, meters, seconds }),
-    publish: (list: PriceList, prices: Prices, note: string) => put<PriceList>(price(list.city, list.carType), { version: list.version, prices, note }),
+    history: (city: string, service: ServiceType, carType: CarType) => get<PriceVersion[]>(`${price(city, service, carType)}/history`),
+    preview: ({ city, service, carType }: PriceList, prices: Prices, meters: number, seconds: number) =>
+      post<PricePreview>(`${price(city, service, carType)}/preview`, { prices, meters, seconds }),
+    publish: (list: PriceList, prices: Prices, note: string) => put<PriceList>(price(list.city, list.service, list.carType), { version: list.version, prices, note }),
+    setMaxSurge: (city: string, percent: number) => put(`${RIDES}/cities/${encodeURIComponent(city)}/max-surge`, { percent }),
+  },
+  demand: () => get<DemandCell[]>('/api/location/live/demand'),
+  zones: {
+    list: () => get<Zone[]>(`${RIDES}/zones`),
+    save: (id: number | null, zone: SaveZone) => (id === null ? post<Zone>(`${RIDES}/zones`, zone) : put<Zone>(`${RIDES}/zones/${id}`, zone)),
+    delete: (id: number) => request<void>('DELETE', `${RIDES}/zones/${id}`),
+  },
+  promos: {
+    list: () => get<PromoRow[]>(`${RIDES}/promos/all`),
+    create: (promo: SavePromo) => post(`${RIDES}/promos`, promo),
+    setActive: (id: number, active: boolean) => put(`${RIDES}/promos/${id}/active`, { active }),
+  },
+  sos: {
+    list: () => get<SosAlert[]>(`${RIDES}/sos`),
+    handle: (id: number, note: string) => post(`${RIDES}/sos/${id}/handle`, { note }),
+  },
+  businesses: {
+    ...table<BusinessRow>('/api/v1/businesses'),
+    get: (id: number) => get<BusinessDetails>(`/api/v1/businesses/${id}`),
+    setStatus: (id: number, status: 'ACTIVE' | 'SUSPENDED', note: string) => put(`/api/v1/businesses/${id}/status`, { status, note }),
+  },
+  invoices: {
+    ...table<Invoice>(`${PAYMENTS}/invoices`),
+    create: (businessId: number) => post<Invoice>(`${PAYMENTS}/invoices`, { businessId }),
+    markPaid: (id: number, note: string) => post<Invoice>(`${PAYMENTS}/invoices/${id}/paid`, { note }),
   },
   reviews: {
     ...table<ReviewRow>('/api/v1/reviews/search'),

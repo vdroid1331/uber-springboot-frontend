@@ -1,7 +1,6 @@
 import { ApiError, staffApi, type Ticket, type TicketDetails } from '@ride/api';
 import { useAccount } from '@ride/auth';
-import { Messages } from '@ride/support';
-import { Button, Card, Empty, ErrorNotice, formatDateTime, Line, Load, Notice, Title } from '@ride/ui';
+import { Button, Card, Empty, ErrorNotice, formatDateTime, Line, Load, Messages, Notice, Title } from '@ride/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router';

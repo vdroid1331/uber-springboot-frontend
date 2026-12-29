@@ -7,12 +7,13 @@ import { Button, distance, duration, Field, money, useZodForm } from './index';
 afterEach(cleanup);
 
 test('amounts and distances are readable', () => {
-  expect(money(36600)).toBe('₹366');
-  expect(money(12345678)).toBe('₹1,23,456.78');
+  expect(money(36600, 'INR')).toBe('₹366');
+  expect(money(12345678, 'INR')).toBe('₹1,23,456.78');
+  expect(money(1250, 'GBP')).toBe('£12.50');
   expect(distance(444)).toBe('440 m');
   expect(distance(27761)).toBe('27.8 km');
   expect(duration(20)).toBe('1 min');
-  expect(duration(3706)).toBe('1 h 2 min');
+  expect(duration(3706)).toBe('1 hr 2 mins');
 });
 
 function NameForm({ send }: { send: () => Promise<void> }) {

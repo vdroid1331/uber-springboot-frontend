@@ -18,20 +18,24 @@ export const usePayment = (id: number, enabled: boolean, refetchInterval: number
 /** The last known place of the driver. It only comes from live messages. */
 export const useDriverLocation = (id: number) => useQuery<DriverLocationMessage>({ queryKey: ['driver-location', id], queryFn: skipToken, staleTime: Infinity });
 
-export const useRoute = (from: GeoPoint | null | undefined, to: GeoPoint | null | undefined) =>
+/** Everything about the shared car: who else is in it, and for the driver where it goes. */
+export const usePool = (ride: Ride) => useQuery({ queryKey: ['pool', ride.bookingId], queryFn: () => api.rides.pool(ride.bookingId), enabled: ride.poolId !== null, refetchInterval: 15_000 });
+
+const NO_STOPS: GeoPoint[] = [];
+export const useRoute = (from: GeoPoint | null | undefined, to: GeoPoint | null | undefined, via = NO_STOPS) =>
   useQuery({
-    queryKey: ['route', from, to],
-    queryFn: from && to ? () => api.map.route(from, to) : skipToken,
+    queryKey: ['route', from, to, via],
+    queryFn: from && to ? () => api.map.route(from, to, via) : skipToken,
     staleTime: Infinity,
     // While the car moves, the last line to the same place stays until the new one is there
-    placeholderData: (last: RoutePath | undefined, query) => (from && JSON.stringify(query?.queryKey[2]) === JSON.stringify(to) ? last : undefined),
+    placeholderData: (last: RoutePath | undefined, query) => (from && JSON.stringify(query?.queryKey.slice(2)) === JSON.stringify([to, via]) ? last : undefined),
   });
 
 /** Keeps everything about rides up to date. Used once in each app. */
 export function useRideUpdates() {
   const queries = useQueryClient();
   const reload = (...keys: unknown[][]) => keys.forEach((queryKey) => void queries.invalidateQueries({ queryKey }));
-  useTopic('ride-status', ({ bookingId }) => reload(CURRENT_RIDE, ['ride', bookingId], ['rides'], ['payments']));
+  useTopic('ride-status', ({ bookingId }) => reload(CURRENT_RIDE, ['ride', bookingId], ['rides'], ['payments'], ['pool']));
   useTopic('payment-status', ({ bookingId }) => reload(['payment', bookingId], ['receipt', bookingId], ['ride', bookingId], ['rides'], ['payments'], ['earnings']));
 }
 
@@ -42,5 +46,6 @@ export function useShowRide() {
     queries.setQueryData(['ride', ride.bookingId], ride);
     void queries.invalidateQueries({ queryKey: CURRENT_RIDE });
     void queries.invalidateQueries({ queryKey: ['rides'] });
+    void queries.invalidateQueries({ queryKey: ['pool'] });
   };
 }

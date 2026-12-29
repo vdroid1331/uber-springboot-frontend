@@ -1,10 +1,11 @@
 import type { GeoPoint } from '@ride/api';
+import { t } from '@ride/i18n';
 import * as maplibregl from 'maplibre-gl';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { canShowMaps, createMap, lngLat, reducedMotion } from './base';
 import { glider } from './glide';
 
-export type Marker = { kind: 'pickup' | 'destination' | 'car' | 'me'; point: GeoPoint };
+export type Marker = { kind: 'pickup' | 'stop' | 'destination' | 'car' | 'me'; point: GeoPoint };
 export type MapProps = {
   markers: Marker[];
   /** The line of the route. */
@@ -16,16 +17,17 @@ export type MapProps = {
 };
 
 const LOOK: Record<Marker['kind'], [text: string, label: string]> = {
-  pickup: ['A', 'Pickup'],
-  destination: ['B', 'Destination'],
-  car: ['🚗', 'Car'],
-  me: ['●', 'You'],
+  pickup: ['A', t('Pickup')],
+  stop: ['', t('Stop')], // these get numbers
+  destination: ['B', t('Destination')],
+  car: ['🚗', t('Car')],
+  me: ['●', t('You')],
 };
 
 export default function MapView({ markers, path, center, onPick }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map>(null);
-  const shown = useRef<Partial<Record<Marker['kind'], maplibregl.Marker>>>({});
+  const shown = useRef(new Map<string, maplibregl.Marker>());
   const [glide] = useState(glider);
   const [works] = useState(canShowMaps);
   const [ready, setReady] = useState(false);
@@ -51,7 +53,7 @@ export default function MapView({ markers, path, center, onPick }: MapProps) {
     const markersOnMap = shown.current;
     return () => {
       glide.stop();
-      for (const kind of Object.keys(markersOnMap)) delete markersOnMap[kind as Marker['kind']];
+      markersOnMap.clear();
       setReady(false);
       created.remove();
       map.current = null;
@@ -60,22 +62,28 @@ export default function MapView({ markers, path, center, onPick }: MapProps) {
 
   useEffect(() => {
     if (!map.current) return;
-    for (const kind of Object.keys(LOOK) as Marker['kind'][]) {
-      const wanted = markers.find((m) => m.kind === kind);
-      const existing = shown.current[kind];
-      if (!wanted) {
-        if (kind === 'car') glide.stop();
-        existing?.remove();
-        delete shown.current[kind];
-      } else if (existing) {
-        if (kind === 'car' && !reducedMotion()) glide.to(existing, wanted.point);
-        else existing.setLngLat(lngLat(wanted.point));
+    const stops = markers.filter((m) => m.kind === 'stop');
+    const wanted = new Map(markers.map((m) => [m.kind === 'stop' ? `stop ${stops.indexOf(m) + 1}` : m.kind, m]));
+    for (const [name, existing] of shown.current) {
+      if (wanted.has(name)) continue;
+      if (name === 'car') glide.stop();
+      existing.remove();
+      shown.current.delete(name);
+    }
+    for (const [name, { kind, point }] of wanted) {
+      const existing = shown.current.get(name);
+      if (existing) {
+        if (kind === 'car' && !reducedMotion()) glide.to(existing, point);
+        else existing.setLngLat(lngLat(point));
       } else {
         const element = document.createElement('div');
-        [element.textContent, element.ariaLabel] = LOOK[kind];
+        const [text, label] = LOOK[kind];
+        const number = name.slice('stop '.length);
+        element.textContent = kind === 'stop' ? number : text;
+        element.ariaLabel = kind === 'stop' ? `${label} ${number}` : label;
         element.role = 'img';
         element.className = `grid size-8 place-items-center rounded-full border-2 border-card font-bold ${kind === 'me' ? 'text-accent' : 'bg-accent text-on-accent'}`;
-        shown.current[kind] = new maplibregl.Marker({ element }).setLngLat(lngLat(wanted.point)).addTo(map.current);
+        shown.current.set(name, new maplibregl.Marker({ element }).setLngLat(lngLat(point)).addTo(map.current));
       }
     }
   }, [markers, glide]);
@@ -107,6 +115,6 @@ export default function MapView({ markers, path, center, onPick }: MapProps) {
     if (view && !moved.current && markers.some((m) => !view.contains(lngLat(m.point)))) showAll();
   }, [markers]);
 
-  if (!works) return <p className="grid h-full place-items-center p-6 text-center text-muted">This browser cannot show the map. You can still use everything else.</p>;
-  return <div ref={box} className={`h-full ${onPick ? '[&_canvas]:cursor-crosshair' : ''}`} />;
+  if (!works) return <p className="grid h-full place-items-center p-6 text-center text-muted">{t('This browser cannot show the map. You can still use everything else.')}</p>;
+  return <div ref={box} dir="ltr" className={`h-full ${onPick ? '[&_canvas]:cursor-crosshair' : ''}`} />;
 }

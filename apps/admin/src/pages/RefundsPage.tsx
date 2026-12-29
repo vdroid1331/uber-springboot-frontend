@@ -10,7 +10,7 @@ export function RefundsPage() {
   const columns = useMemo((): Column<RefundRow>[] => [
     { id: 'createdAt', header: 'Asked', sortable: true, cell: (r) => formatDateTime(r.createdAt) },
     { id: 'ride', header: 'Ride', cell: (r) => <RideLink id={r.bookingId} /> },
-    { id: 'amountPaise', header: 'Amount', sortable: true, number: true, cell: (r) => money(r.amountPaise) },
+    { id: 'amountPaise', header: 'Amount', sortable: true, number: true, cell: (r) => money(r.amountPaise, r.currency) },
     { id: 'reason', header: 'Reason', cell: (r) => <span className="block max-w-80 min-w-40 break-words whitespace-normal">{r.reason}</span> },
     { id: 'people', header: 'Asked and decided by', cell: (r) => `${r.source === 'RIDER' ? 'Rider' : 'Staff'} ${r.requestedBy}${r.source === 'RIDER' ? ' in the chat' : ''}${r.decidedBy ? `, staff ${r.decidedBy}` : ''}` },
     { id: 'status', header: 'Status', cell: (r) => <Badge tone={r.status === 'DONE' ? 'good' : r.status === 'REJECTED' ? 'quiet' : 'open'}>{REFUND[r.status]}</Badge> },
@@ -41,7 +41,7 @@ function Decide({ refund, approve, close }: { refund: RefundRow; approve: boolea
     },
   });
   return (
-    <Dialog title={`${approve ? 'Send' : 'Reject the refund of'} ${money(refund.amountPaise)}${approve ? ' back to the rider' : ''}?`} onClose={close}>
+    <Dialog title={`${approve ? 'Send' : 'Reject the refund of'} ${money(refund.amountPaise, refund.currency)}${approve ? ' back to the rider' : ''}?`} onClose={close}>
       <div className="space-y-4">
         <p className="break-words">Reason: {refund.reason}</p>
         <ErrorNotice error={decide.error} />

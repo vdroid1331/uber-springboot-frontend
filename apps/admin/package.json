@@ -13,7 +13,6 @@
     "@ride/api": "workspace:*",
     "@ride/auth": "workspace:*",
     "@ride/map": "workspace:*",
-    "@ride/support": "workspace:*",
     "@ride/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-table": "catalog:",
